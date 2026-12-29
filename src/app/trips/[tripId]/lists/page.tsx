@@ -82,7 +82,10 @@ export default function ListsPage() {
             <button
               key={l.id}
               type="button"
-              onClick={() => setActiveListId(l.id)}
+              onClick={() => {
+                setActiveListId(l.id);
+                setConfirmDeleteList(false);
+              }}
               className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer ${
                 active
                   ? "bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)]"
@@ -245,8 +248,17 @@ export default function ListsPage() {
                 <button
                   type="button"
                   onClick={async () => {
-                    await deleteChecklistItem(bundle.trip.id, item.id);
-                    await refresh();
+                    patchBundle((prev) => ({
+                      ...prev,
+                      checklistItems: prev.checklistItems.filter(
+                        (i) => i.id !== item.id
+                      ),
+                    }));
+                    try {
+                      await deleteChecklistItem(bundle.trip.id, item.id);
+                    } finally {
+                      await refresh();
+                    }
                   }}
                   aria-label="Usuń pozycję"
                   className="p-1 text-[var(--text-secondary)] hover:text-[var(--error)] cursor-pointer"
@@ -267,7 +279,6 @@ export default function ListsPage() {
         <form onSubmit={handleCreateList} className="space-y-4">
           <input
             required
-            autoFocus
             placeholder="np. Na plażę, Apteczka"
             value={newListTitle}
             onChange={(e) => setNewListTitle(e.target.value)}

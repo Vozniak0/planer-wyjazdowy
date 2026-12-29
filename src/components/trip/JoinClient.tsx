@@ -182,7 +182,6 @@ export function JoinClient({ code }: { code: string }) {
               </label>
               <input
                 required
-                autoFocus
                 placeholder="np. Kasia"
                 value={nick}
                 onChange={(e) => setNick(e.target.value)}

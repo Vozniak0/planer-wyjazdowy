@@ -19,7 +19,7 @@ import {
 import type { CustomColumnType } from "@/types/trip";
 
 export default function TablesPage() {
-  const { bundle, loading, refresh } = useTrip();
+  const { bundle, loading, refresh, patchBundle } = useTrip();
   const [activeTableId, setActiveTableId] = useState("");
   const [newTableOpen, setNewTableOpen] = useState(false);
   const [newTableTitle, setNewTableTitle] = useState("");
@@ -81,7 +81,10 @@ export default function TablesPage() {
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setActiveTableId(t.id)}
+                onClick={() => {
+                  setActiveTableId(t.id);
+                  setConfirmDeleteTable(false);
+                }}
                 className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                   active
                     ? "bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)]"
@@ -207,14 +210,39 @@ export default function TablesPage() {
                                   <button
                                     type="button"
                                     onClick={async () => {
-                                      await updateTableCell(
-                                        bundle.trip.id,
-                                        currentTable.id,
-                                        row.id,
-                                        col.id,
-                                        !checked
-                                      );
-                                      await refresh();
+                                      const nextVal = !checked;
+                                      patchBundle((prev) => ({
+                                        ...prev,
+                                        tables: prev.tables.map((tb) =>
+                                          tb.id !== currentTable.id
+                                            ? tb
+                                            : {
+                                                ...tb,
+                                                rows: tb.rows.map((rw) =>
+                                                  rw.id !== row.id
+                                                    ? rw
+                                                    : {
+                                                        ...rw,
+                                                        cells: {
+                                                          ...rw.cells,
+                                                          [col.id]: nextVal,
+                                                        },
+                                                      }
+                                                ),
+                                              }
+                                        ),
+                                      }));
+                                      try {
+                                        await updateTableCell(
+                                          bundle.trip.id,
+                                          currentTable.id,
+                                          row.id,
+                                          col.id,
+                                          nextVal
+                                        );
+                                      } finally {
+                                        await refresh();
+                                      }
                                     }}
                                     className={`mx-auto flex h-5 w-5 items-center justify-center rounded-[6px] border cursor-pointer transition-colors ${
                                       checked
@@ -279,12 +307,28 @@ export default function TablesPage() {
                             <button
                               type="button"
                               onClick={async () => {
-                                await deleteTableRow(
-                                  bundle.trip.id,
-                                  currentTable.id,
-                                  row.id
-                                );
-                                await refresh();
+                                patchBundle((prev) => ({
+                                  ...prev,
+                                  tables: prev.tables.map((tb) =>
+                                    tb.id !== currentTable.id
+                                      ? tb
+                                      : {
+                                          ...tb,
+                                          rows: tb.rows.filter(
+                                            (rw) => rw.id !== row.id
+                                          ),
+                                        }
+                                  ),
+                                }));
+                                try {
+                                  await deleteTableRow(
+                                    bundle.trip.id,
+                                    currentTable.id,
+                                    row.id
+                                  );
+                                } finally {
+                                  await refresh();
+                                }
                               }}
                               aria-label="Usuń wiersz"
                               className="p-1 text-[var(--text-secondary)] hover:text-[var(--error)] cursor-pointer"
@@ -329,7 +373,6 @@ export default function TablesPage() {
         <form onSubmit={handleCreateTable} className="space-y-4">
           <input
             required
-            autoFocus
             placeholder="np. Kto co bierze na grilla"
             value={newTableTitle}
             onChange={(e) => setNewTableTitle(e.target.value)}
@@ -353,7 +396,6 @@ export default function TablesPage() {
             </label>
             <input
               required
-              autoFocus
               placeholder="np. Ilość, Uwagi, Status"
               value={newColTitle}
               onChange={(e) => setNewColTitle(e.target.value)}

@@ -62,7 +62,18 @@ body {
   font-family: var(--font-instrument-sans), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
   transition: background-color 180ms ease-out, color 180ms ease-out;
+}
+
+/* Prevent iOS Safari auto-zoom / viewport jump when tapping form inputs */
+@media (max-width: 640px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }
 
 .font-display {
@@ -74,20 +85,21 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Smooth bottom-sheet entrance matching DESIGN.md */
+/* Smooth GPU-composited bottom-sheet entrance (no height/padding jitter) */
 @keyframes sheet-in {
   from {
-    transform: translateY(24px);
+    transform: translate3d(0, 16px, 0);
     opacity: 0;
   }
   to {
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
     opacity: 1;
   }
 }
 
 .animate-sheet-in {
-  animation: sheet-in 250ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: sheet-in 180ms cubic-bezier(0.2, 0, 0, 1) both;
+  will-change: transform, opacity;
 }
 
 @keyframes fade-in {
@@ -100,7 +112,7 @@ body {
 }
 
 .animate-fade-in {
-  animation: fade-in 180ms ease-out both;
+  animation: fade-in 150ms ease-out both;
 }
 
 /* Prevent native date/time inputs from overflowing grid cells on mobile Safari/Chrome */
