@@ -1,9 +1,10 @@
 -- Planer Wyjazdowy — Migration 004: Manual placeholder participants & claiming
 -- Placeholder participants are rows in public.participants with user_id IS NULL.
--- No new tables or columns required.
+-- Fixes PL/pgSQL ambiguity with RETURNS TABLE(trip_id, participant_id) by aliasing table columns.
 
 -- 1. Allow the trip owner to add manual placeholder participants (user_id IS NULL)
 drop policy if exists "participants_insert_owner_self" on public.participants;
+drop policy if exists "participants_insert_owner_or_placeholder" on public.participants;
 
 create policy "participants_insert_owner_or_placeholder" on public.participants
   for insert with check (
@@ -67,7 +68,7 @@ begin
   end if;
 
   select t.id into v_trip_id
-  from public.trips t
+  from public.trips as t
   where upper(t.invite_code) = upper(trim(p_code))
   limit 1;
 
@@ -77,7 +78,7 @@ begin
 
   -- Idempotent: if this user already belongs to the trip, return their row
   select p.id into v_existing_id
-  from public.participants p
+  from public.participants as p
   where p.trip_id = v_trip_id and p.user_id = v_uid
   limit 1;
 
@@ -88,13 +89,13 @@ begin
 
   -- Attempt to claim the chosen unclaimed placeholder row
   if p_participant_id is not null then
-    update public.participants
+    update public.participants as p
     set user_id = v_uid
-    where id = p_participant_id
-      and trip_id = v_trip_id
-      and user_id is null
-      and role <> 'owner'
-    returning id into v_claimed_id;
+    where p.id = p_participant_id
+      and p.trip_id = v_trip_id
+      and p.user_id is null
+      and p.role <> 'owner'
+    returning p.id into v_claimed_id;
 
     if v_claimed_id is not null then
       return query select v_trip_id, v_claimed_id;
@@ -107,9 +108,9 @@ begin
     v_name := 'Gość';
   end if;
 
-  insert into public.participants (trip_id, user_id, display_name, role)
+  insert into public.participants as p (trip_id, user_id, display_name, role)
   values (v_trip_id, v_uid, v_name, 'member')
-  returning id into v_claimed_id;
+  returning p.id into v_claimed_id;
 
   return query select v_trip_id, v_claimed_id;
 end;
