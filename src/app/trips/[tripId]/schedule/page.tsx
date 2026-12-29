@@ -181,8 +181,8 @@ export default function SchedulePage() {
         title={editing ? "Edytuj punkt" : "Nowy punkt planu"}
       >
         <form onSubmit={handleSave} className="space-y-4">
-          <div className="grid grid-cols-[120px_1fr] gap-3">
-            <div>
+          <div className="grid grid-cols-1 sm:grid-cols-[132px_1fr] gap-3">
+            <div className="min-w-0">
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
                 Godzina
               </label>
@@ -191,10 +191,10 @@ export default function SchedulePage() {
                 required
                 value={timeSlot}
                 onChange={(e) => setTimeSlot(e.target.value)}
-                className="w-full rounded-[16px] border border-[var(--border-subtle)] bg-[var(--surface-low)] px-3 py-3 text-sm font-mono-num focus:outline-none focus:border-[var(--text-primary)]"
+                className="w-full min-w-0 max-w-full rounded-[16px] border border-[var(--border-subtle)] bg-[var(--surface-low)] px-4 py-3 text-sm font-mono-num focus:outline-none focus:border-[var(--text-primary)]"
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
                 Tytuł
               </label>
@@ -203,7 +203,7 @@ export default function SchedulePage() {
                 placeholder="np. Rejs łódką"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full rounded-[16px] border border-[var(--border-subtle)] bg-[var(--surface-low)] px-4 py-3 text-sm focus:outline-none focus:border-[var(--text-primary)]"
+                className="w-full min-w-0 max-w-full rounded-[16px] border border-[var(--border-subtle)] bg-[var(--surface-low)] px-4 py-3 text-sm focus:outline-none focus:border-[var(--text-primary)]"
               />
             </div>
           </div>

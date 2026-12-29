@@ -144,8 +144,8 @@ export function SettingsSheet({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
+          <div className="grid grid-cols-1 gap-3">
+            <div className="min-w-0">
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
                 Start
               </label>
@@ -153,10 +153,10 @@ export function SettingsSheet({
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full rounded-[16px] border border-[var(--border-subtle)] bg-[var(--surface-low)] px-3 py-3 text-sm font-mono-num text-[var(--text-on-surface)] focus:outline-none focus:border-[var(--text-primary)]"
+                className="w-full min-w-0 max-w-full rounded-[16px] border border-[var(--border-subtle)] bg-[var(--surface-low)] px-4 py-3 text-sm font-mono-num text-[var(--text-on-surface)] focus:outline-none focus:border-[var(--text-primary)]"
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
                 Koniec
               </label>
@@ -165,7 +165,7 @@ export function SettingsSheet({
                 value={endDate}
                 min={startDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="w-full rounded-[16px] border border-[var(--border-subtle)] bg-[var(--surface-low)] px-3 py-3 text-sm font-mono-num text-[var(--text-on-surface)] focus:outline-none focus:border-[var(--text-primary)]"
+                className="w-full min-w-0 max-w-full rounded-[16px] border border-[var(--border-subtle)] bg-[var(--surface-low)] px-4 py-3 text-sm font-mono-num text-[var(--text-on-surface)] focus:outline-none focus:border-[var(--text-primary)]"
               />
             </div>
           </div>

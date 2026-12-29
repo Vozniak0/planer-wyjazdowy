@@ -103,6 +103,25 @@ body {
   animation: fade-in 180ms ease-out both;
 }
 
+/* Prevent native date/time inputs from overflowing grid cells on mobile Safari/Chrome */
+input,
+select,
+textarea {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+input[type="date"],
+input[type="time"] {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 /* Hide scrollbars on horizontal day tabs */
 .no-scrollbar::-webkit-scrollbar {
   display: none;

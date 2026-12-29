@@ -299,7 +299,7 @@ export default function ExpensesPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
                 Kwota ({trip.currency})
               </label>
@@ -309,17 +309,17 @@ export default function ExpensesPage() {
                 placeholder="0,00"
                 value={amountInput}
                 onChange={(e) => setAmountInput(e.target.value)}
-                className="w-full rounded-[16px] border border-[var(--border-subtle)] bg-[var(--surface-low)] px-4 py-3 text-sm font-mono-num focus:outline-none focus:border-[var(--text-primary)]"
+                className="w-full min-w-0 max-w-full rounded-[16px] border border-[var(--border-subtle)] bg-[var(--surface-low)] px-4 py-3 text-sm font-mono-num focus:outline-none focus:border-[var(--text-primary)]"
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
                 Kto zapłacił?
               </label>
               <select
                 value={paidBy}
                 onChange={(e) => setPaidBy(e.target.value)}
-                className="w-full rounded-[16px] border border-[var(--border-subtle)] bg-[var(--surface-low)] px-3 py-3 text-sm focus:outline-none focus:border-[var(--text-primary)]"
+                className="w-full min-w-0 max-w-full rounded-[16px] border border-[var(--border-subtle)] bg-[var(--surface-low)] px-3 py-3 text-sm focus:outline-none focus:border-[var(--text-primary)]"
               >
                 {participants.map((p) => (
                   <option key={p.id} value={p.id}>
