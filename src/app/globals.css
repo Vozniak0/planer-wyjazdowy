@@ -61,10 +61,20 @@ body {
   color: var(--text-on-surface);
   font-family: var(--font-instrument-sans), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
   overflow-x: hidden;
   overscroll-behavior-y: contain;
   scrollbar-gutter: stable;
   transition: background-color 180ms ease-out, color 180ms ease-out;
+}
+
+/* Native-like tap response: eliminate double-tap zoom delay on interactive elements */
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
 }
 
 /* Prevent iOS Safari auto-zoom / viewport jump when tapping form inputs */

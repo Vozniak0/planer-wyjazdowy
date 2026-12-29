@@ -107,9 +107,10 @@ export default function ListsPage() {
           <form onSubmit={handleQuickAdd} className="flex gap-2">
             <input
               placeholder="Dodaj pozycję..."
+              enterKeyHint="done"
               value={quickLabel}
               onChange={(e) => setQuickLabel(e.target.value)}
-              className="flex-1 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-card)] px-4 py-3 text-sm focus:outline-none focus:border-[var(--text-primary)]"
+              className="flex-1 min-w-0 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-card)] px-4 py-3 text-base sm:text-sm focus:outline-none focus:border-[var(--text-primary)]"
             />
             <Button type="submit" className="h-12 w-12 p-0 shrink-0" aria-label="Dodaj">
               <Plus className="h-5 w-5" />
@@ -193,13 +194,17 @@ export default function ListsPage() {
                     }
                   }}
                   aria-label={item.is_done ? "Odznacz" : "Zaznacz"}
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] border transition-colors cursor-pointer ${
-                    item.is_done
-                      ? "border-[var(--btn-primary-bg)] bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)]"
-                      : "border-[var(--outline)]/50 bg-transparent"
-                  }`}
+                  className="-m-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-full active:scale-95 transition-transform cursor-pointer"
                 >
-                  {item.is_done && <Check className="h-3.5 w-3.5" strokeWidth={2.6} />}
+                  <span
+                    className={`flex h-6 w-6 items-center justify-center rounded-[8px] border transition-colors ${
+                      item.is_done
+                        ? "border-[var(--btn-primary-bg)] bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)]"
+                        : "border-[var(--outline)]/50 bg-transparent"
+                    }`}
+                  >
+                    {item.is_done && <Check className="h-3.5 w-3.5" strokeWidth={2.6} />}
+                  </span>
                 </button>
 
                 <span
@@ -261,7 +266,7 @@ export default function ListsPage() {
                     }
                   }}
                   aria-label="Usuń pozycję"
-                  className="p-1 text-[var(--text-secondary)] hover:text-[var(--error)] cursor-pointer"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] hover:text-[var(--error)] hover:bg-[var(--error-bg)]/50 transition-colors cursor-pointer"
                 >
                   <Trash2 className="h-4 w-4" strokeWidth={1.6} />
                 </button>

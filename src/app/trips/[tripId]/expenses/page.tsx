@@ -6,6 +6,7 @@ import { useTrip } from "@/components/providers/TripProvider";
 import { TopBar } from "@/components/ui/TopBar";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { FloatingAddButton } from "@/components/ui/FloatingAddButton";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import {
   formatCurrency,
@@ -291,14 +292,7 @@ export default function ExpensesPage() {
         )}
       </div>
 
-      <Button
-        variant="fab"
-        aria-label="Dodaj wydatek"
-        onClick={openAddSheet}
-        className="fixed bottom-24 right-5 z-20"
-      >
-        <Plus className="h-6 w-6" strokeWidth={2} />
-      </Button>
+      <FloatingAddButton label="Dodaj wydatek" onClick={openAddSheet} />
 
       <BottomSheet
         open={sheetOpen}
@@ -319,7 +313,7 @@ export default function ExpensesPage() {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="min-w-0">
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
                 Kwota ({trip.currency})

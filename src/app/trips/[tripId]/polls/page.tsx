@@ -6,6 +6,7 @@ import { useTrip } from "@/components/providers/TripProvider";
 import { TopBar } from "@/components/ui/TopBar";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { FloatingAddButton } from "@/components/ui/FloatingAddButton";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { formatRatio } from "@/lib/format";
 import {
@@ -200,14 +201,10 @@ export default function PollsPage() {
         )}
       </div>
 
-      <Button
-        variant="fab"
-        aria-label="Nowa ankieta"
+      <FloatingAddButton
+        label="Nowa ankieta"
         onClick={() => setSheetOpen(true)}
-        className="fixed bottom-24 right-5 z-20"
-      >
-        <Plus className="h-6 w-6" strokeWidth={2} />
-      </Button>
+      />
 
       <BottomSheet
         open={sheetOpen}

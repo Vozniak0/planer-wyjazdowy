@@ -154,7 +154,10 @@ export default function TablesPage() {
                 </div>
               )}
 
-              <div className="overflow-x-auto">
+              <div
+                className="overflow-x-auto overscroll-x-contain"
+                style={{ WebkitOverflowScrolling: "touch" }}
+              >
                 <table className="w-full text-left border-collapse min-w-[340px]">
                   <thead>
                     <tr className="border-b border-[var(--border-subtle)]/70 bg-[var(--surface-low)]/60">
@@ -244,13 +247,17 @@ export default function TablesPage() {
                                         await refresh();
                                       }
                                     }}
-                                    className={`mx-auto flex h-5 w-5 items-center justify-center rounded-[6px] border cursor-pointer transition-colors ${
-                                      checked
-                                        ? "border-[var(--btn-primary-bg)] bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)]"
-                                        : "border-[var(--outline)]/50"
-                                    }`}
+                                    className="mx-auto flex h-9 w-9 items-center justify-center rounded-full active:scale-95 transition-transform cursor-pointer"
                                   >
-                                    {checked && <Check className="h-3 w-3" strokeWidth={2.8} />}
+                                    <span
+                                      className={`flex h-5 w-5 items-center justify-center rounded-[6px] border transition-colors ${
+                                        checked
+                                          ? "border-[var(--btn-primary-bg)] bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)]"
+                                          : "border-[var(--outline)]/50"
+                                      }`}
+                                    >
+                                      {checked && <Check className="h-3 w-3" strokeWidth={2.8} />}
+                                    </span>
                                   </button>
                                 </td>
                               );
@@ -285,6 +292,7 @@ export default function TablesPage() {
                             return (
                               <td key={col.id} className="px-2 py-2">
                                 <input
+                                  enterKeyHint="done"
                                   defaultValue={typeof val === "string" ? val : ""}
                                   placeholder="Wpisz..."
                                   onBlur={async (e) => {
@@ -298,7 +306,7 @@ export default function TablesPage() {
                                     );
                                     await refresh();
                                   }}
-                                  className="w-full min-w-[110px] rounded-[10px] bg-transparent px-2 py-1.5 text-xs text-[var(--text-on-surface)] focus:bg-[var(--surface-low)] focus:outline-none"
+                                  className="w-full min-w-[120px] rounded-[10px] bg-transparent px-2.5 py-2 text-sm sm:text-xs text-[var(--text-on-surface)] focus:bg-[var(--surface-low)] focus:outline-none"
                                 />
                               </td>
                             );

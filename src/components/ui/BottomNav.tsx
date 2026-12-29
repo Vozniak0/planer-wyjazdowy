@@ -47,7 +47,7 @@ export function BottomNav({ tripId }: { tripId: string }) {
           <Link
             href={base}
             className={cn(
-              "flex flex-col items-center gap-1 rounded-2xl py-2 text-[11px] font-medium transition-colors",
+              "flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-2xl py-2 text-[11px] font-medium transition-colors touch-manipulation",
               isOverview
                 ? "text-[var(--text-primary)]"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-on-surface)]"

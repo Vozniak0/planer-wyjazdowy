@@ -19,7 +19,7 @@ export function Button({
     <button
       type={type}
       className={cn(
-        "inline-flex items-center justify-center gap-2 font-semibold transition-all duration-120 ease-out active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none cursor-pointer",
+        "inline-flex items-center justify-center gap-2 font-semibold transition-[transform,opacity,background-color,color] duration-120 ease-out active:scale-[0.97] disabled:opacity-45 disabled:pointer-events-none touch-manipulation cursor-pointer",
         variant === "primary" &&
           "rounded-full bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)] hover:bg-[var(--btn-primary-hover)]",
         variant === "secondary" &&

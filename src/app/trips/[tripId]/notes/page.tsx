@@ -6,6 +6,7 @@ import { useTrip } from "@/components/providers/TripProvider";
 import { TopBar } from "@/components/ui/TopBar";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { FloatingAddButton } from "@/components/ui/FloatingAddButton";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { formatShortDate } from "@/lib/format";
 import { deleteNote, saveNote } from "@/lib/repository/tripRepository";
@@ -134,14 +135,7 @@ export default function NotesPage() {
         )}
       </div>
 
-      <Button
-        variant="fab"
-        aria-label="Nowa notatka"
-        onClick={openNew}
-        className="fixed bottom-24 right-5 z-20"
-      >
-        <Plus className="h-6 w-6" strokeWidth={2} />
-      </Button>
+      <FloatingAddButton label="Nowa notatka" onClick={openNew} />
 
       <BottomSheet
         open={sheetOpen}
