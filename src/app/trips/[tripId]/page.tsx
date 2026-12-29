@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
   BarChart3,
   Calendar,
@@ -17,14 +18,28 @@ import {
 import { useTrip } from "@/components/providers/TripProvider";
 import { ProgressRing } from "@/components/ui/ProgressRing";
 import { Button } from "@/components/ui/Button";
-import { ShareInviteSheet } from "@/components/trip/ShareInviteSheet";
-import { SettingsSheet } from "@/components/trip/SettingsSheet";
+import { TripOverviewSkeleton } from "@/components/ui/Skeleton";
 import {
   daysUntil,
   formatCurrency,
   formatRatio,
   pluralDaysPl,
 } from "@/lib/format";
+
+// Lazy-load modal sheets so the initial mobile overview chunk stays lean
+const ShareInviteSheet = dynamic(
+  () =>
+    import("@/components/trip/ShareInviteSheet").then(
+      (mod) => mod.ShareInviteSheet
+    ),
+  { ssr: false }
+);
+
+const SettingsSheet = dynamic(
+  () =>
+    import("@/components/trip/SettingsSheet").then((mod) => mod.SettingsSheet),
+  { ssr: false }
+);
 
 export default function TripOverviewPage() {
   const {
@@ -40,11 +55,7 @@ export default function TripOverviewPage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   if (loading) {
-    return (
-      <div className="px-5 pt-16 text-center text-sm text-[var(--text-secondary)]">
-        Wczytywanie wyjazdu...
-      </div>
-    );
+    return <TripOverviewSkeleton />;
   }
 
   if (accessStatus === "forbidden") {
@@ -231,24 +242,28 @@ export default function TripOverviewPage() {
         </div>
       </section>
 
-      <ShareInviteSheet
-        open={shareOpen}
-        onClose={() => setShareOpen(false)}
-        trip={trip}
-        isOwner={isOwner}
-        isDemo={isDemo}
-        onUpdated={refresh}
-      />
-      <SettingsSheet
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        trip={trip}
-        participants={participants}
-        currentParticipant={currentParticipant}
-        isOwner={isOwner}
-        isDemo={isDemo}
-        onSaved={refresh}
-      />
+      {shareOpen && (
+        <ShareInviteSheet
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+          trip={trip}
+          isOwner={isOwner}
+          isDemo={isDemo}
+          onUpdated={refresh}
+        />
+      )}
+      {settingsOpen && (
+        <SettingsSheet
+          open={settingsOpen}
+          onClose={() => setSettingsOpen(false)}
+          trip={trip}
+          participants={participants}
+          currentParticipant={currentParticipant}
+          isOwner={isOwner}
+          isDemo={isDemo}
+          onSaved={refresh}
+        />
+      )}
     </main>
   );
 }

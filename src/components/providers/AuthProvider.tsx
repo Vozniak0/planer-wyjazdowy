@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
 } from "react";
 import {
@@ -61,20 +62,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await refreshAuth();
   }, [refreshAuth]);
 
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        loading,
-        isAuthenticated: Boolean(user && !user.isAnonymous),
-        isGuest: Boolean(user && user.isAnonymous),
-        refreshAuth,
-        signOut: handleSignOut,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+  const value = useMemo(
+    () => ({
+      user,
+      loading,
+      isAuthenticated: Boolean(user && !user.isAnonymous),
+      isGuest: Boolean(user && user.isAnonymous),
+      refreshAuth,
+      signOut: handleSignOut,
+    }),
+    [user, loading, refreshAuth, handleSignOut]
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

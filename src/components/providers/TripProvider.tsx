@@ -5,6 +5,8 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
+  useRef,
   useState,
 } from "react";
 import type { Participant, TripBundle } from "@/types/trip";
@@ -23,6 +25,7 @@ interface TripContextValue {
   isDemo: boolean;
   currentParticipant: Participant | null;
   refresh: () => Promise<void>;
+  patchBundle: (updater: (prev: TripBundle) => TripBundle) => void;
 }
 
 const TripContext = createContext<TripContextValue>({
@@ -33,7 +36,28 @@ const TripContext = createContext<TripContextValue>({
   isDemo: false,
   currentParticipant: null,
   refresh: async () => {},
+  patchBundle: () => {},
 });
+
+const DIRECT_TRIP_TABLES = [
+  "participants",
+  "schedule_items",
+  "expenses",
+  "settlements",
+  "polls",
+  "checklist_lists",
+  "checklist_items",
+  "custom_tables",
+  "notes",
+] as const;
+
+const CHILD_TABLES = [
+  "expense_splits",
+  "poll_options",
+  "poll_votes",
+  "custom_table_columns",
+  "custom_table_rows",
+] as const;
 
 export function TripProvider({
   tripId,
@@ -51,6 +75,7 @@ export function TripProvider({
   const [isDemo, setIsDemo] = useState(false);
   const [currentParticipant, setCurrentParticipant] =
     useState<Participant | null>(null);
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const refresh = useCallback(async () => {
     const res = await loadTripAccess(tripId);
@@ -83,6 +108,13 @@ export function TripProvider({
     }
   }, [tripId, user]);
 
+  const patchBundle = useCallback(
+    (updater: (prev: TripBundle) => TripBundle) => {
+      setBundle((prev) => (prev ? updater(prev) : prev));
+    },
+    []
+  );
+
   useEffect(() => {
     if (authLoading) return;
     void refresh();
@@ -91,53 +123,83 @@ export function TripProvider({
   useEffect(() => {
     const supabase = getSupabaseClient();
     if (!supabase || accessStatus !== "ok" || isDemo) return;
-    const tables = [
-      "trips",
-      "participants",
-      "schedule_items",
-      "expenses",
-      "expense_splits",
-      "settlements",
-      "polls",
-      "poll_options",
-      "poll_votes",
-      "checklist_lists",
-      "checklist_items",
-      "custom_tables",
-      "custom_table_columns",
-      "custom_table_rows",
-      "notes",
-    ];
-    let channel = supabase.channel(`trip:${tripId}`);
-    for (const table of tables) {
+
+    // Debounce bursts (e.g. creating a table + 3 columns or expense + 6 splits)
+    // so they collapse into a single refetch instead of a request storm.
+    const scheduleRefresh = () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+      debounceTimerRef.current = setTimeout(() => {
+        debounceTimerRef.current = null;
+        void refresh();
+      }, 180);
+    };
+
+    let channel = supabase
+      .channel(`trip:${tripId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "trips", filter: `id=eq.${tripId}` },
+        scheduleRefresh
+      );
+
+    for (const table of DIRECT_TRIP_TABLES) {
+      channel = channel.on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table,
+          filter: `trip_id=eq.${tripId}`,
+        },
+        scheduleRefresh
+      );
+    }
+
+    for (const table of CHILD_TABLES) {
       channel = channel.on(
         "postgres_changes",
         { event: "*", schema: "public", table },
-        () => {
-          void refresh();
-        }
+        scheduleRefresh
       );
     }
+
     channel.subscribe();
     return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
       void supabase.removeChannel(channel);
     };
   }, [tripId, accessStatus, isDemo, refresh]);
 
+  const contextValue = useMemo(
+    () => ({
+      bundle,
+      loading: authLoading || accessStatus === "loading",
+      accessStatus,
+      isOwner,
+      isDemo,
+      currentParticipant,
+      refresh,
+      patchBundle,
+    }),
+    [
+      bundle,
+      authLoading,
+      accessStatus,
+      isOwner,
+      isDemo,
+      currentParticipant,
+      refresh,
+      patchBundle,
+    ]
+  );
+
   return (
-    <TripContext.Provider
-      value={{
-        bundle,
-        loading: authLoading || accessStatus === "loading",
-        accessStatus,
-        isOwner,
-        isDemo,
-        currentParticipant,
-        refresh,
-      }}
-    >
-      {children}
-    </TripContext.Provider>
+    <TripContext.Provider value={contextValue}>{children}</TripContext.Provider>
   );
 }
 

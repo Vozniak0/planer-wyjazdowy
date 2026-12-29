@@ -16,7 +16,7 @@ import {
 } from "@/lib/repository/tripRepository";
 
 export default function PollsPage() {
-  const { bundle, loading, currentParticipant, refresh } = useTrip();
+  const { bundle, loading, currentParticipant, refresh, patchBundle } = useTrip();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [question, setQuestion] = useState("");
   const [allowMultiple, setAllowMultiple] = useState(false);
@@ -34,8 +34,43 @@ export default function PollsPage() {
 
   const handleVote = async (pollId: string, optionId: string, isMulti: boolean) => {
     if (!voterId) return;
-    await togglePollVote(bundle.trip.id, pollId, optionId, voterId, isMulti);
-    await refresh();
+    // Optimistic instant feedback before Supabase round-trip completes
+    patchBundle((prev) => ({
+      ...prev,
+      polls: prev.polls.map((p) => {
+        if (p.id !== pollId || p.is_closed) return p;
+        const already = p.votes.find(
+          (v) => v.option_id === optionId && v.participant_id === voterId
+        );
+        if (already) {
+          return {
+            ...p,
+            votes: p.votes.filter((v) => v.id !== already.id),
+          };
+        }
+        const filtered = isMulti
+          ? p.votes
+          : p.votes.filter((v) => v.participant_id !== voterId);
+        return {
+          ...p,
+          votes: [
+            ...filtered,
+            {
+              id: `optimistic-${optionId}-${voterId}`,
+              poll_id: pollId,
+              option_id: optionId,
+              participant_id: voterId,
+              created_at: new Date().toISOString(),
+            },
+          ],
+        };
+      }),
+    }));
+    try {
+      await togglePollVote(bundle.trip.id, pollId, optionId, voterId, isMulti);
+    } finally {
+      await refresh();
+    }
   };
 
   const handleCreate = async (e: React.FormEvent) => {

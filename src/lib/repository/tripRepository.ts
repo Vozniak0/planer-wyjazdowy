@@ -371,42 +371,59 @@ export async function loadTripAccess(tripId: string): Promise<TripAccessResult> 
       participantsRes,
       scheduleRes,
       expensesRes,
-      splitsRes,
       settlementsRes,
       pollsRes,
-      pollOptionsRes,
-      pollVotesRes,
       listsRes,
       itemsRes,
       tablesRes,
-      colsRes,
-      rowsRes,
       notesRes,
     ] = await Promise.all([
       supabase.from("participants").select("*").eq("trip_id", tripId).order("created_at"),
       supabase.from("schedule_items").select("*").eq("trip_id", tripId).order("day_date").order("time_slot"),
       supabase.from("expenses").select("*").eq("trip_id", tripId).order("expense_date", { ascending: false }).order("created_at", { ascending: false }),
-      supabase.from("expense_splits").select("*"),
       supabase.from("settlements").select("*").eq("trip_id", tripId).order("settled_at", { ascending: false }),
       supabase.from("polls").select("*").eq("trip_id", tripId).order("created_at", { ascending: false }),
-      supabase.from("poll_options").select("*").order("sort_order"),
-      supabase.from("poll_votes").select("*"),
       supabase.from("checklist_lists").select("*").eq("trip_id", tripId).order("sort_order"),
       supabase.from("checklist_items").select("*").eq("trip_id", tripId).order("sort_order"),
       supabase.from("custom_tables").select("*").eq("trip_id", tripId).order("created_at"),
-      supabase.from("custom_table_columns").select("*").order("sort_order"),
-      supabase.from("custom_table_rows").select("*").order("sort_order"),
       supabase.from("notes").select("*").eq("trip_id", tripId).order("is_pinned", { ascending: false }).order("updated_at", { ascending: false }),
     ]);
 
     const expenseRows = (expensesRes.data ?? []) as Omit<Expense, "splits">[];
+    const pollRows = (pollsRes.data ?? []) as Omit<Poll, "options" | "votes">[];
+    const tableRows = (tablesRes.data ?? []) as Omit<CustomTable, "columns" | "rows">[];
+
+    const expenseIds = expenseRows.map((e) => e.id);
+    const pollIds = pollRows.map((p) => p.id);
+    const tableIds = tableRows.map((t) => t.id);
+
+    // Fetch child rows ONLY for parents that actually belong to this trip
+    // (avoids full table scans and skips round-trips when sections are empty).
+    const [splitsRes, pollOptionsRes, pollVotesRes, colsRes, rowsRes] =
+      await Promise.all([
+        expenseIds.length > 0
+          ? supabase.from("expense_splits").select("*").in("expense_id", expenseIds)
+          : Promise.resolve({ data: [] as Expense["splits"] }),
+        pollIds.length > 0
+          ? supabase.from("poll_options").select("*").in("poll_id", pollIds).order("sort_order")
+          : Promise.resolve({ data: [] as Poll["options"] }),
+        pollIds.length > 0
+          ? supabase.from("poll_votes").select("*").in("poll_id", pollIds)
+          : Promise.resolve({ data: [] as Poll["votes"] }),
+        tableIds.length > 0
+          ? supabase.from("custom_table_columns").select("*").in("table_id", tableIds).order("sort_order")
+          : Promise.resolve({ data: [] as CustomTableColumn[] }),
+        tableIds.length > 0
+          ? supabase.from("custom_table_rows").select("*").in("table_id", tableIds).order("sort_order")
+          : Promise.resolve({ data: [] as CustomTableRow[] }),
+      ]);
+
     const allSplits = (splitsRes.data ?? []) as Expense["splits"];
     const expenses: Expense[] = expenseRows.map((e) => ({
       ...e,
       splits: allSplits.filter((s) => s.expense_id === e.id),
     }));
 
-    const pollRows = (pollsRes.data ?? []) as Omit<Poll, "options" | "votes">[];
     const allOpts = (pollOptionsRes.data ?? []) as Poll["options"];
     const allVotes = (pollVotesRes.data ?? []) as Poll["votes"];
     const polls: Poll[] = pollRows.map((p) => ({
@@ -415,7 +432,6 @@ export async function loadTripAccess(tripId: string): Promise<TripAccessResult> 
       votes: allVotes.filter((v) => v.poll_id === p.id),
     }));
 
-    const tableRows = (tablesRes.data ?? []) as Omit<CustomTable, "columns" | "rows">[];
     const allCols = (colsRes.data ?? []) as CustomTableColumn[];
     const allRows = (rowsRes.data ?? []) as CustomTableRow[];
     const tables: CustomTable[] = tableRows.map((t) => ({

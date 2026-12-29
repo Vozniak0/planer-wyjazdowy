@@ -17,7 +17,7 @@ import {
 } from "@/lib/repository/tripRepository";
 
 export default function ListsPage() {
-  const { bundle, loading, refresh } = useTrip();
+  const { bundle, loading, refresh, patchBundle } = useTrip();
   const [activeListId, setActiveListId] = useState("");
   const [quickLabel, setQuickLabel] = useState("");
   const [newListOpen, setNewListOpen] = useState(false);
@@ -133,8 +133,18 @@ export default function ListsPage() {
                 <button
                   type="button"
                   onClick={async () => {
-                    await toggleChecklistItem(bundle.trip.id, item.id, !item.is_done);
-                    await refresh();
+                    const nextDone = !item.is_done;
+                    patchBundle((prev) => ({
+                      ...prev,
+                      checklistItems: prev.checklistItems.map((it) =>
+                        it.id === item.id ? { ...it, is_done: nextDone } : it
+                      ),
+                    }));
+                    try {
+                      await toggleChecklistItem(bundle.trip.id, item.id, nextDone);
+                    } finally {
+                      await refresh();
+                    }
                   }}
                   aria-label={item.is_done ? "Odznacz" : "Zaznacz"}
                   className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] border transition-colors cursor-pointer ${
@@ -160,12 +170,24 @@ export default function ListsPage() {
                   aria-label="Przypisz osobę"
                   value={item.assignee_id ?? ""}
                   onChange={async (e) => {
-                    await assignChecklistItem(
-                      bundle.trip.id,
-                      item.id,
-                      e.target.value || null
-                    );
-                    await refresh();
+                    const nextAssignee = e.target.value || null;
+                    patchBundle((prev) => ({
+                      ...prev,
+                      checklistItems: prev.checklistItems.map((it) =>
+                        it.id === item.id
+                          ? { ...it, assignee_id: nextAssignee }
+                          : it
+                      ),
+                    }));
+                    try {
+                      await assignChecklistItem(
+                        bundle.trip.id,
+                        item.id,
+                        nextAssignee
+                      );
+                    } finally {
+                      await refresh();
+                    }
                   }}
                   className="max-w-[92px] rounded-full bg-[var(--badge-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--badge-fg)] focus:outline-none cursor-pointer"
                 >

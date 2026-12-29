@@ -10,14 +10,14 @@ import { AuthProvider } from "@/components/providers/AuthProvider";
 
 const wixDisplay = Wix_Madefor_Display({
   subsets: ["latin", "latin-ext"],
-  weight: ["500", "600", "700"],
+  weight: ["600"],
   variable: "--font-wix-madefor-display",
   display: "swap",
 });
 
 const instrumentSans = Instrument_Sans({
   subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600"],
   variable: "--font-instrument-sans",
   display: "swap",
 });
