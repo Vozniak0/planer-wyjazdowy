@@ -1,13 +1,14 @@
 {
   "name": "Planer Wyjazdowy",
   "short_name": "Planer",
-  "description": "Minimalistyczne wspólne planowanie wyjazdu.",
+  "description": "Minimalistyczne wspólne planowanie wyjazdu: harmonogram, wydatki, ankiety, listy, tabele i notatki.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F1EDEE",
   "theme_color": "#181223",
   "orientation": "portrait",
   "lang": "pl",
+  "categories": ["travel", "productivity"],
   "icons": [
     {
       "src": "/icons/icon.svg",

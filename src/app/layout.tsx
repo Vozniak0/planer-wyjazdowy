@@ -31,13 +31,44 @@ const spaceMono = Space_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Planer Wyjazdowy",
-  description: "Wspólne planowanie wyjazdu w najprostszej możliwej formie.",
+  metadataBase: new URL("https://planer-wyjazdowy.vercel.app"),
+  title: {
+    default: "Planer Wyjazdowy — wspólne planowanie wyjazdu",
+    template: "%s · Planer Wyjazdowy",
+  },
+  description:
+    "Minimalistyczne wspólne planowanie wyjazdu bez chaosu: harmonogram, wydatki i rozliczenia, ankiety, listy, tabele oraz notatki w jednym miejscu.",
+  applicationName: "Planer Wyjazdowy",
   manifest: "/manifest.webmanifest",
+  keywords: [
+    "planer wyjazdowy",
+    "planowanie wyjazdu",
+    "wydatki grupowe",
+    "harmonogram wyjazdu",
+    "listy do zabrania",
+    "rozliczenie wyjazdu",
+  ],
+  openGraph: {
+    type: "website",
+    locale: "pl_PL",
+    siteName: "Planer Wyjazdowy",
+    title: "Planer Wyjazdowy — wspólne planowanie wyjazdu",
+    description:
+      "Harmonogram, wydatki, ankiety, listy, tabele i notatki dla całej ekipy w jednym spokojnym miejscu.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Planer Wyjazdowy",
+    description:
+      "Minimalistyczne wspólne planowanie wyjazdu bez chaosu.",
+  },
   appleWebApp: {
     capable: true,
     title: "Planer Wyjazdowy",
     statusBarStyle: "default",
+  },
+  formatDetection: {
+    telephone: false,
   },
 };
 
