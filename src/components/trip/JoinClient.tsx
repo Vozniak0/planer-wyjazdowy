@@ -7,6 +7,11 @@ import { Compass } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/components/providers/AuthProvider";
 import {
+  daysUntil,
+  formatShortDate,
+  pluralDaysPl,
+} from "@/lib/format";
+import {
   findTripByInviteCode,
   joinTripByInviteCode,
   type TripInvitePreview,
@@ -52,40 +57,31 @@ export function JoinClient({ code }: { code: string }) {
     }
   };
 
+  const daysLeft = trip ? daysUntil(trip.start_date) : null;
+
   return (
     <div className="relative min-h-dvh overflow-hidden bg-[var(--bg-canvas)] flex flex-col justify-end">
-      {/* Dimmed minimalist dashboard preview inspired by Miles welcome screen */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none select-none px-7 pt-16 opacity-35"
-      >
-        <div className="text-center mb-10">
+      {/* Subtle real-trip header above the join bottom sheet (no fake demo stats) */}
+      {trip && daysLeft !== null && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none flex-1 flex flex-col items-center justify-center px-7 pb-10 text-center opacity-55"
+        >
           <div className="font-mono-num text-[64px] font-bold leading-none text-[var(--text-primary)]">
-            14
+            {daysLeft >= 0 ? daysLeft : 0}
           </div>
-          <div className="text-sm text-[var(--text-secondary)] mt-2">
-            dni do wyjazdu
+          <div className="text-sm text-[var(--text-secondary)] mt-2.5">
+            {daysLeft > 0
+              ? `${pluralDaysPl(daysLeft)} do wyjazdu`
+              : daysLeft === 0
+                ? "wyjazd zaczyna się dziś"
+                : "wyjazd już się odbył"}
           </div>
-        </div>
-        <div className="space-y-6">
-          <div>
-            <div className="font-mono-num text-2xl font-bold text-[var(--text-on-surface)]">
-              2 480,00
-            </div>
-            <div className="text-xs text-[var(--text-secondary)]">
-              wydatki · PLN
-            </div>
-          </div>
-          <div>
-            <div className="font-mono-num text-2xl font-bold text-[var(--text-on-surface)]">
-              5/8
-            </div>
-            <div className="text-xs text-[var(--text-secondary)]">
-              rzeczy na listach
-            </div>
+          <div className="font-mono-num text-xs text-[var(--text-secondary)] mt-4">
+            {formatShortDate(trip.start_date)} – {formatShortDate(trip.end_date)} · {trip.currency}
           </div>
         </div>
-      </div>
+      )}
 
       {/* Miles-inspired rounded white bottom sheet */}
       <div className="relative z-10 rounded-t-[32px] bg-[var(--surface-card)] px-6 pt-7 pb-9 shadow-[0_-8px_40px_rgba(24,18,35,0.08)] animate-sheet-in">
