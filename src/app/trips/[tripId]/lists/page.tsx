@@ -13,6 +13,7 @@ import {
   assignChecklistItem,
   createChecklistList,
   deleteChecklistItem,
+  deleteChecklistList,
   toggleChecklistItem,
 } from "@/lib/repository/tripRepository";
 
@@ -22,6 +23,7 @@ export default function ListsPage() {
   const [quickLabel, setQuickLabel] = useState("");
   const [newListOpen, setNewListOpen] = useState(false);
   const [newListTitle, setNewListTitle] = useState("");
+  const [confirmDeleteList, setConfirmDeleteList] = useState(false);
 
   if (loading || !bundle) {
     return (
@@ -114,10 +116,51 @@ export default function ListsPage() {
 
         <div className="flex items-center justify-between px-1 text-xs text-[var(--text-secondary)]">
           <span>Postęp listy</span>
-          <span className="font-mono-num font-bold text-[var(--text-primary)]">
-            {formatRatio(doneCount, items.length)}
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="font-mono-num font-bold text-[var(--text-primary)]">
+              {formatRatio(doneCount, items.length)}
+            </span>
+            {currentListId && !confirmDeleteList && (
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteList(true)}
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:bg-[var(--error-bg)]/50 hover:text-[var(--error)] transition-colors cursor-pointer"
+              >
+                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.7} />
+                Usuń listę
+              </button>
+            )}
+          </div>
         </div>
+
+        {currentListId && confirmDeleteList && (
+          <div className="rounded-[18px] bg-[var(--error-bg)]/40 border border-[var(--error)]/30 p-3 flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[var(--error)]">
+              Usunąć całą listę wraz z pozycjami?
+            </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setConfirmDeleteList(false)}
+              >
+                Anuluj
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={async () => {
+                  await deleteChecklistList(bundle.trip.id, currentListId);
+                  setConfirmDeleteList(false);
+                  setActiveListId("");
+                  await refresh();
+                }}
+              >
+                Usuń
+              </Button>
+            </div>
+          </div>
+        )}
 
         <Card className="p-0 overflow-hidden divide-y divide-[var(--border-subtle)]/70">
           {items.length === 0 ? (

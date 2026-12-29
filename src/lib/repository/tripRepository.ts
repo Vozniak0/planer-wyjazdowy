@@ -904,6 +904,19 @@ export async function createChecklistList(tripId: string, title: string): Promis
   return list;
 }
 
+export async function deleteChecklistList(tripId: string, listId: string) {
+  const supabase = getSupabaseClient();
+  if (supabase && !isDemoTripId(tripId)) {
+    const { error } = await supabase.from("checklist_lists").delete().eq("id", listId);
+    throwIfError(error, "deleteChecklistList");
+    return;
+  }
+  mutateLocal(tripId, (b) => {
+    b.checklistLists = b.checklistLists.filter((l) => l.id !== listId);
+    b.checklistItems = b.checklistItems.filter((i) => i.list_id !== listId);
+  });
+}
+
 export async function addChecklistItem(
   tripId: string,
   listId: string,

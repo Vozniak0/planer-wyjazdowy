@@ -26,6 +26,7 @@ export default function TablesPage() {
   const [newColOpen, setNewColOpen] = useState(false);
   const [newColTitle, setNewColTitle] = useState("");
   const [newColType, setNewColType] = useState<CustomColumnType>("text");
+  const [confirmDeleteTable, setConfirmDeleteTable] = useState(false);
 
   if (loading || !bundle) {
     return (
@@ -107,23 +108,48 @@ export default function TablesPage() {
         ) : (
           <>
             <Card className="p-0 overflow-hidden">
-              <div className="flex items-center justify-between px-4 py-3.5 border-b border-[var(--border-subtle)]/70">
+              <div className="flex items-center justify-between px-4 py-3.5 border-b border-[var(--border-subtle)]/70 gap-2">
                 <h2 className="font-display text-base font-semibold text-[var(--text-on-surface)] truncate">
                   {currentTable.title}
                 </h2>
                 <button
                   type="button"
-                  onClick={async () => {
-                    await deleteCustomTable(bundle.trip.id, currentTable.id);
-                    setActiveTableId("");
-                    await refresh();
-                  }}
+                  onClick={() => setConfirmDeleteTable(true)}
                   aria-label="Usuń tabelę"
-                  className="p-1.5 rounded-full text-[var(--text-secondary)] hover:text-[var(--error)] hover:bg-[var(--error-bg)]/50 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--error)] hover:bg-[var(--error-bg)]/50 transition-colors cursor-pointer shrink-0"
                 >
-                  <Trash2 className="h-4 w-4" strokeWidth={1.65} />
+                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.65} />
+                  Usuń tabelę
                 </button>
               </div>
+              {confirmDeleteTable && (
+                <div className="border-b border-[var(--error)]/25 bg-[var(--error-bg)]/40 px-4 py-3 flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-[var(--error)]">
+                    Usunąć całą tabelę?
+                  </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setConfirmDeleteTable(false)}
+                    >
+                      Anuluj
+                    </Button>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={async () => {
+                        await deleteCustomTable(bundle.trip.id, currentTable.id);
+                        setConfirmDeleteTable(false);
+                        setActiveTableId("");
+                        await refresh();
+                      }}
+                    >
+                      Usuń
+                    </Button>
+                  </div>
+                </div>
+              )}
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse min-w-[340px]">
