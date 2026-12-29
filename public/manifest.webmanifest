@@ -1,0 +1,19 @@
+{
+  "name": "Planer Wyjazdowy",
+  "short_name": "Planer",
+  "description": "Minimalistyczne wspólne planowanie wyjazdu.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F1EDEE",
+  "theme_color": "#181223",
+  "orientation": "portrait",
+  "lang": "pl",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

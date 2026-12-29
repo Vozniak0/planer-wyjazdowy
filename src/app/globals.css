@@ -1,26 +1,113 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg-canvas: #F1EDEE;
+  --bg-surface: #ECE7E9;
+  --surface-card: #FFFFFF;
+  --surface-low: #F7F2F4;
+  --surface-high: #E6E1E3;
+  --text-primary: #181223;
+  --text-on-surface: #1C1B1D;
+  --text-secondary: #615C66;
+  --outline: #7A757C;
+  --border-subtle: #DCD6DF;
+  --btn-primary-bg: #181223;
+  --btn-primary-hover: #2D2638;
+  --btn-primary-fg: #FFFFFF;
+  --badge-bg: #E8E0EB;
+  --badge-fg: #332F37;
+  --success: #2E6B4E;
+  --error: #BA1A1A;
+  --error-bg: #FFDAD6;
+  --scrim: rgba(24, 18, 35, 0.42);
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #141316;
+  --bg-surface: #1F1D22;
+  --surface-card: #1F1D22;
+  --surface-low: #252328;
+  --surface-high: #2E2B32;
+  --text-primary: #CDC2DA;
+  --text-on-surface: #E6E1E3;
+  --text-secondary: #B2A7BE;
+  --outline: #948F96;
+  --border-subtle: #3A3640;
+  --btn-primary-bg: #CDC2DA;
+  --btn-primary-hover: #EADEF6;
+  --btn-primary-fg: #181223;
+  --badge-bg: #2E2B32;
+  --badge-fg: #E8E0EB;
+  --success: #6CC497;
+  --error: #FFB4AB;
+  --error-bg: #4A1C1C;
+  --scrim: rgba(0, 0, 0, 0.65);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-canvas: var(--bg-canvas);
+  --color-card: var(--surface-card);
+  --color-ink: var(--text-on-surface);
+  --color-muted: var(--text-secondary);
+  --color-accent: var(--text-primary);
+  --font-display: var(--font-wix-madefor-display), system-ui, sans-serif;
+  --font-sans: var(--font-instrument-sans), system-ui, sans-serif;
+  --font-mono: var(--font-space-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-on-surface);
+  font-family: var(--font-instrument-sans), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  transition: background-color 180ms ease-out, color 180ms ease-out;
+}
+
+.font-display {
+  font-family: var(--font-wix-madefor-display), system-ui, sans-serif;
+}
+
+.font-mono-num {
+  font-family: var(--font-space-mono), ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Smooth bottom-sheet entrance matching DESIGN.md */
+@keyframes sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.animate-sheet-in {
+  animation: sheet-in 250ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 180ms ease-out both;
+}
+
+/* Hide scrollbars on horizontal day tabs */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
