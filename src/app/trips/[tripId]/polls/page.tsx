@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Lock, Plus, Trash2, Unlock } from "lucide-react";
 import { useTrip } from "@/components/providers/TripProvider";
+import { useToast } from "@/components/providers/ToastProvider";
 import { TopBar } from "@/components/ui/TopBar";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -18,6 +19,7 @@ import {
 
 export default function PollsPage() {
   const { bundle, loading, currentParticipant, refresh, patchBundle } = useTrip();
+  const toast = useToast();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [question, setQuestion] = useState("");
   const [allowMultiple, setAllowMultiple] = useState(false);
@@ -89,6 +91,7 @@ export default function PollsPage() {
     setAllowMultiple(false);
     setOptions(["", ""]);
     setSheetOpen(false);
+    toast.success("Utworzono ankietę");
   };
 
   return (

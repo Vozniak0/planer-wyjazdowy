@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Pin, Plus, Trash2 } from "lucide-react";
 import { useTrip } from "@/components/providers/TripProvider";
+import { useToast } from "@/components/providers/ToastProvider";
 import { TopBar } from "@/components/ui/TopBar";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -14,6 +15,7 @@ import type { Note } from "@/types/trip";
 
 export default function NotesPage() {
   const { bundle, loading, currentParticipant, refresh } = useTrip();
+  const toast = useToast();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<Note | null>(null);
   const [title, setTitle] = useState("");
@@ -59,6 +61,7 @@ export default function NotesPage() {
     });
     await refresh();
     setSheetOpen(false);
+    toast.success(editing ? "Zapisano notatkę" : "Dodano notatkę");
   };
 
   const handleDelete = async () => {
@@ -66,6 +69,7 @@ export default function NotesPage() {
     await deleteNote(bundle.trip.id, editing.id);
     await refresh();
     setSheetOpen(false);
+    toast.success("Usunięto notatkę");
   };
 
   const pinned = bundle.notes.filter((n) => n.is_pinned);
