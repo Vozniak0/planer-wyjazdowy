@@ -756,7 +756,7 @@ export async function addExpense(
 
   const supabase = getSupabaseClient();
   if (supabase && !isDemoTripId(tripId)) {
-    await supabase.from("expenses").insert({
+    const { error: expErr } = await supabase.from("expenses").insert({
       id: expense.id,
       trip_id: tripId,
       title: expense.title,
@@ -766,8 +766,10 @@ export async function addExpense(
       expense_date: expense.expense_date,
       created_at: expense.created_at,
     });
+    throwIfError(expErr, "addExpense");
     if (splits.length > 0) {
-      await supabase.from("expense_splits").insert(splits);
+      const { error: splitsErr } = await supabase.from("expense_splits").insert(splits);
+      throwIfError(splitsErr, "addExpense.splits");
     }
     return;
   }
@@ -777,10 +779,76 @@ export async function addExpense(
   });
 }
 
+export async function updateExpense(
+  tripId: string,
+  expenseId: string,
+  input: {
+    title: string;
+    amount_cents: number;
+    paid_by: string;
+    split_type: SplitType;
+    expense_date: string;
+    participant_ids: string[];
+    custom_splits?: { participant_id: string; amount_cents: number }[];
+  }
+) {
+  const rawSplits =
+    input.split_type === "custom" && input.custom_splits
+      ? input.custom_splits
+      : buildEqualSplits(input.amount_cents, input.participant_ids);
+
+  const splits = rawSplits.map((s) => ({
+    id: generateId(),
+    expense_id: expenseId,
+    participant_id: s.participant_id,
+    amount_cents: s.amount_cents,
+  }));
+
+  const supabase = getSupabaseClient();
+  if (supabase && !isDemoTripId(tripId)) {
+    const { error: expErr } = await supabase
+      .from("expenses")
+      .update({
+        title: input.title.trim(),
+        amount_cents: input.amount_cents,
+        paid_by: input.paid_by,
+        split_type: input.split_type,
+        expense_date: input.expense_date,
+      })
+      .eq("id", expenseId);
+    throwIfError(expErr, "updateExpense");
+    const { error: delErr } = await supabase
+      .from("expense_splits")
+      .delete()
+      .eq("expense_id", expenseId);
+    throwIfError(delErr, "updateExpense.deleteSplits");
+    if (splits.length > 0) {
+      const { error: insErr } = await supabase.from("expense_splits").insert(splits);
+      throwIfError(insErr, "updateExpense.insertSplits");
+    }
+    return;
+  }
+
+  mutateLocal(tripId, (b) => {
+    const idx = b.expenses.findIndex((e) => e.id === expenseId);
+    if (idx < 0) return;
+    b.expenses[idx] = {
+      ...b.expenses[idx],
+      title: input.title.trim(),
+      amount_cents: input.amount_cents,
+      paid_by: input.paid_by,
+      split_type: input.split_type,
+      expense_date: input.expense_date,
+      splits,
+    };
+  });
+}
+
 export async function deleteExpense(tripId: string, expenseId: string) {
   const supabase = getSupabaseClient();
   if (supabase && !isDemoTripId(tripId)) {
-    await supabase.from("expenses").delete().eq("id", expenseId);
+    const { error } = await supabase.from("expenses").delete().eq("id", expenseId);
+    throwIfError(error, "deleteExpense");
     return;
   }
   mutateLocal(tripId, (b) => {

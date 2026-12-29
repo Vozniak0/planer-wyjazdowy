@@ -7,6 +7,7 @@ import {
 import "./globals.css";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { AuthProvider } from "@/components/providers/AuthProvider";
+import { ToastProvider } from "@/components/providers/ToastProvider";
 
 const wixDisplay = Wix_Madefor_Display({
   subsets: ["latin", "latin-ext"],
@@ -65,9 +66,11 @@ export default function RootLayout({
       <body className="min-h-dvh antialiased">
         <ThemeProvider>
           <AuthProvider>
-            <div className="mx-auto min-h-dvh w-full max-w-[440px] relative">
-              {children}
-            </div>
+            <ToastProvider>
+              <div className="mx-auto min-h-dvh w-full max-w-[440px] relative">
+                {children}
+              </div>
+            </ToastProvider>
           </AuthProvider>
         </ThemeProvider>
       </body>

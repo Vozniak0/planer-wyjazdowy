@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { MapPin, Plus, Trash2 } from "lucide-react";
+import { ExternalLink, MapPin, Plus, Trash2 } from "lucide-react";
 import { useTrip } from "@/components/providers/TripProvider";
+import { useToast } from "@/components/providers/ToastProvider";
 import { TopBar } from "@/components/ui/TopBar";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -17,6 +18,7 @@ import type { ScheduleItem } from "@/types/trip";
 
 export default function SchedulePage() {
   const { bundle, loading, currentParticipant, refresh } = useTrip();
+  const toast = useToast();
   const [selectedDay, setSelectedDay] = useState<string>("");
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<ScheduleItem | null>(null);
@@ -84,6 +86,7 @@ export default function SchedulePage() {
     await refresh();
     setSaving(false);
     setSheetOpen(false);
+    toast.success(editing ? "Zapisano punkt planu" : "Dodano punkt planu");
   };
 
   const handleDelete = async () => {
@@ -91,6 +94,7 @@ export default function SchedulePage() {
     await deleteScheduleItem(bundle.trip.id, editing.id);
     await refresh();
     setSheetOpen(false);
+    toast.success("Usunięto punkt planu");
   };
 
   return (
@@ -150,10 +154,21 @@ export default function SchedulePage() {
                     {item.title}
                   </div>
                   {item.location && (
-                    <div className="mt-1 flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+                    <a
+                      href={
+                        /^https?:\/\//i.test(item.location)
+                          ? item.location
+                          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.location)}`
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="mt-1 inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline-offset-2 hover:underline max-w-full"
+                    >
                       <MapPin className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
                       <span className="truncate">{item.location}</span>
-                    </div>
+                      <ExternalLink className="h-3 w-3 shrink-0 opacity-65" />
+                    </a>
                   )}
                   {item.notes && (
                     <p className="mt-1.5 text-xs text-[var(--text-secondary)] leading-relaxed">
