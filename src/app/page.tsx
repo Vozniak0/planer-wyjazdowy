@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
 import {
@@ -152,11 +153,13 @@ export default function HomePage() {
               Planer Wyjazdowy
             </div>
             <div className="text-xs text-[var(--text-secondary)]">
-              {isAuthenticated
-                ? user?.displayName
-                : isDemoMode()
-                  ? "Tryb lokalny"
-                  : "Prywatne wyjazdy"}
+              {authLoading
+                ? " "
+                : isAuthenticated
+                  ? user?.displayName
+                  : isDemoMode()
+                    ? "Tryb lokalny"
+                    : "Prywatne wyjazdy"}
             </div>
           </div>
         </div>
@@ -186,7 +189,22 @@ export default function HomePage() {
         </div>
       </div>
 
-      {isAuthenticated ? (
+      {authLoading ? (
+        <div className="flex-1 flex flex-col" aria-label="Wczytywanie">
+          <div className="mb-8 space-y-2.5">
+            <Skeleton className="h-9 w-48" />
+            <Skeleton className="h-4 w-64" />
+          </div>
+          <div className="space-y-3 mb-8 flex-1">
+            <Skeleton className="h-[82px] w-full rounded-[24px]" />
+            <Skeleton className="h-[82px] w-full rounded-[24px]" />
+          </div>
+          <div className="space-y-2.5">
+            <Skeleton className="h-13 w-full rounded-full" />
+            <Skeleton className="h-13 w-full rounded-full" />
+          </div>
+        </div>
+      ) : isAuthenticated ? (
         <>
           <section className="mb-8">
             <h1 className="font-display text-[30px] font-semibold leading-[1.15] tracking-tight text-[var(--text-on-surface)] mb-2">

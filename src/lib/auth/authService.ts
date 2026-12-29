@@ -58,8 +58,10 @@ export function getLocalGuestId(): string | null {
 export async function getCurrentUser(): Promise<AppUser | null> {
   const supabase = getSupabaseClient();
   if (supabase) {
-    const { data } = await supabase.auth.getUser();
-    const u = data?.user;
+    // Prefer getSession() first: reads locally cached session immediately (no flash / extra RTT).
+    // Database security is always enforced server-side by Postgres RLS verifying the JWT.
+    const { data: sessionData } = await supabase.auth.getSession();
+    const u = sessionData?.session?.user;
     if (!u) return null;
     const isAnon = Boolean((u as { is_anonymous?: boolean }).is_anonymous);
     const metaName =
