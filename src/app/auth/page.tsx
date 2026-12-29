@@ -60,7 +60,7 @@ function AuthFormContent() {
         return;
       }
       await refreshAuth();
-      router.push("/");
+      router.replace("/");
       return;
     }
 
@@ -75,7 +75,7 @@ function AuthFormContent() {
         migrateLocalGuestTripsToUser(res.previousGuestId, res.user.id);
       }
       await refreshAuth();
-      router.push("/");
+      router.replace("/");
       return;
     }
 
@@ -91,7 +91,7 @@ function AuthFormContent() {
       return;
     }
     await refreshAuth();
-    router.push("/");
+    router.replace("/");
   };
 
   return (

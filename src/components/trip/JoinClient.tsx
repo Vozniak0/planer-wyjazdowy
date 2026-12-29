@@ -14,6 +14,7 @@ import {
 import {
   findTripByInviteCode,
   joinTripByInviteCode,
+  listMyTrips,
   lookupUnclaimedParticipants,
   type TripInvitePreview,
   type UnclaimedParticipant,
@@ -21,7 +22,7 @@ import {
 
 export function JoinClient({ code }: { code: string }) {
   const router = useRouter();
-  const { user, refreshAuth, isAuthenticated } = useAuth();
+  const { user, loading: authLoading, refreshAuth, isAuthenticated } = useAuth();
   const [trip, setTrip] = useState<TripInvitePreview | null>(null);
   const [unclaimed, setUnclaimed] = useState<UnclaimedParticipant[]>([]);
   const [useNewName, setUseNewName] = useState(false);
@@ -37,17 +38,33 @@ export function JoinClient({ code }: { code: string }) {
   }, [isAuthenticated, user, nick]);
 
   useEffect(() => {
+    if (authLoading) return;
+    let cancelled = false;
     void (async () => {
-      const [found, freeList] = await Promise.all([
+      const [found, myTrips] = await Promise.all([
         findTripByInviteCode(code),
-        lookupUnclaimedParticipants(code),
+        user ? listMyTrips(user) : Promise.resolve([]),
       ]);
+      if (cancelled) return;
+
+      // Guard: if the user already belongs to this trip, skip the join screen completely
+      if (found && myTrips.some((t) => t.id === found.id)) {
+        router.replace(`/trips/${found.id}`);
+        return;
+      }
+
+      const freeList = found ? await lookupUnclaimedParticipants(code) : [];
+      if (cancelled) return;
+
       setTrip(found);
       setUnclaimed(freeList);
       setUseNewName(freeList.length === 0);
       setLoading(false);
     })();
-  }, [code]);
+    return () => {
+      cancelled = true;
+    };
+  }, [code, authLoading, user, router]);
 
   const handleClaim = async (person: UnclaimedParticipant) => {
     if (!trip) return;
@@ -60,7 +77,7 @@ export function JoinClient({ code }: { code: string }) {
         person.id
       );
       await refreshAuth();
-      router.push(`/trips/${tripId}`);
+      router.replace(`/trips/${tripId}`);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Nie udało się przypisać uczestnika."
@@ -77,7 +94,7 @@ export function JoinClient({ code }: { code: string }) {
     try {
       const { tripId } = await joinTripByInviteCode(trip.invite_code, nick);
       await refreshAuth();
-      router.push(`/trips/${tripId}`);
+      router.replace(`/trips/${tripId}`);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Nie udało się dołączyć do wyjazdu."
