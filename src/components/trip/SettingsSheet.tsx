@@ -3,16 +3,18 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Moon, Sun, Trash2, User } from "lucide-react";
+import { Check, Moon, Pencil, Plus, Sun, Trash2, User, X } from "lucide-react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
 import type { CurrencyCode, Participant, Trip } from "@/types/trip";
 import {
+  addManualParticipant,
   deleteTrip,
   isDemoMode,
   removeParticipant,
+  renameParticipant,
   updateTripMeta,
 } from "@/lib/repository/tripRepository";
 
@@ -47,6 +49,11 @@ export function SettingsSheet({
   const [currency, setCurrency] = useState<CurrencyCode>(trip.currency);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [newParticipantName, setNewParticipantName] = useState("");
+  const [addingParticipant, setAddingParticipant] = useState(false);
+  const [participantError, setParticipantError] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState("");
 
   useEffect(() => {
     setTitle(trip.title);
@@ -69,6 +76,40 @@ export function SettingsSheet({
     await onSaved();
     setSaving(false);
     onClose();
+  };
+
+  const handleAddParticipant = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isOwner || !newParticipantName.trim()) return;
+    setParticipantError(null);
+    setAddingParticipant(true);
+    try {
+      await addManualParticipant(trip.id, newParticipantName);
+      setNewParticipantName("");
+      await onSaved();
+    } catch (err) {
+      setParticipantError(
+        err instanceof Error ? err.message : "Nie udało się dodać uczestnika."
+      );
+    } finally {
+      setAddingParticipant(false);
+    }
+  };
+
+  const handleRenameSubmit = async (participantId: string) => {
+    if (!isOwner || !editingName.trim()) {
+      setEditingId(null);
+      return;
+    }
+    try {
+      await renameParticipant(trip.id, participantId, editingName);
+      setEditingId(null);
+      await onSaved();
+    } catch (err) {
+      setParticipantError(
+        err instanceof Error ? err.message : "Nie udało się zmienić nazwy."
+      );
+    }
   };
 
   const handleRemoveParticipant = async (participantId: string) => {
@@ -216,29 +257,120 @@ export function SettingsSheet({
             </span>
           )}
         </div>
-        <div className="flex flex-wrap gap-2 mb-5">
-          {participants.map((p) => (
-            <span
-              key={p.id}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-low)] border border-[var(--border-subtle)] px-3 py-1 text-xs font-medium text-[var(--text-on-surface)]"
+        {isOwner && !isDemo && (
+          <form onSubmit={handleAddParticipant} className="flex gap-2 mb-3">
+            <input
+              placeholder="Dodaj uczestnika ręcznie..."
+              value={newParticipantName}
+              onChange={(e) => setNewParticipantName(e.target.value)}
+              className="flex-1 min-w-0 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-low)] px-4 py-2 text-xs text-[var(--text-on-surface)] focus:outline-none focus:border-[var(--text-primary)]"
+            />
+            <Button
+              type="submit"
+              size="sm"
+              disabled={addingParticipant || !newParticipantName.trim()}
+              className="h-9 w-9 p-0 shrink-0"
+              aria-label="Dodaj uczestnika"
             >
-              <User className="h-3 w-3 text-[var(--text-secondary)]" />
-              {p.display_name}
-              {p.role === "owner" && (
-                <span className="text-[10px] text-[var(--text-secondary)]">· wł.</span>
-              )}
-              {isOwner && !isDemo && p.role !== "owner" && (
-                <button
-                  type="button"
-                  onClick={() => void handleRemoveParticipant(p.id)}
-                  aria-label={`Usuń uczestnika ${p.display_name}`}
-                  className="ml-0.5 text-[var(--text-secondary)] hover:text-[var(--error)] cursor-pointer"
-                >
-                  ×
-                </button>
-              )}
-            </span>
-          ))}
+              <Plus className="h-4 w-4" />
+            </Button>
+          </form>
+        )}
+
+        {participantError && (
+          <p className="text-xs text-[var(--error)] mb-2">{participantError}</p>
+        )}
+
+        <div className="space-y-1.5 mb-5">
+          {participants.map((p) => {
+            const isUnclaimed = !p.user_id && p.role !== "owner";
+            const isEditing = editingId === p.id;
+            return (
+              <div
+                key={p.id}
+                className="flex items-center justify-between gap-2 rounded-[14px] bg-[var(--surface-low)] border border-[var(--border-subtle)]/80 px-3 py-2 text-xs"
+              >
+                {isEditing ? (
+                  <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                    <input
+                      autoFocus
+                      value={editingName}
+                      onChange={(e) => setEditingName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          void handleRenameSubmit(p.id);
+                        } else if (e.key === "Escape") {
+                          setEditingId(null);
+                        }
+                      }}
+                      className="flex-1 min-w-0 rounded-[10px] border border-[var(--text-primary)] bg-[var(--surface-card)] px-2.5 py-1 text-xs focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleRenameSubmit(p.id)}
+                      aria-label="Zapisz nazwę"
+                      className="p-1 text-[var(--success)] cursor-pointer"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingId(null)}
+                      aria-label="Anuluj"
+                      className="p-1 text-[var(--text-secondary)] cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <User className="h-3.5 w-3.5 text-[var(--text-secondary)] shrink-0" />
+                      <span className="font-medium text-[var(--text-on-surface)] truncate">
+                        {p.display_name}
+                      </span>
+                      {p.role === "owner" && (
+                        <span className="text-[10px] text-[var(--text-secondary)] shrink-0">
+                          właściciel
+                        </span>
+                      )}
+                      {isUnclaimed && (
+                        <span className="rounded-full bg-[var(--badge-bg)] px-2 py-0.5 text-[10px] font-medium text-[var(--badge-fg)] shrink-0">
+                          nieprzypisany
+                        </span>
+                      )}
+                    </div>
+                    {isOwner && !isDemo && (
+                      <div className="flex items-center gap-0.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingId(p.id);
+                            setEditingName(p.display_name);
+                          }}
+                          aria-label={`Zmień nazwę ${p.display_name}`}
+                          className="p-1 rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                        >
+                          <Pencil className="h-3.5 w-3.5" strokeWidth={1.65} />
+                        </button>
+                        {p.role !== "owner" && (
+                          <button
+                            type="button"
+                            onClick={() => void handleRemoveParticipant(p.id)}
+                            aria-label={`Usuń uczestnika ${p.display_name}`}
+                            className="p-1 rounded-full text-[var(--text-secondary)] hover:text-[var(--error)] cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.65} />
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            );
+          })}
         </div>
 
         {isOwner && !isDemo && (

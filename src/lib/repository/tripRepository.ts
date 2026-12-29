@@ -275,9 +275,47 @@ export async function createTrip(input: {
   return { trip, participant };
 }
 
+export interface UnclaimedParticipant {
+  id: string;
+  display_name: string;
+}
+
+export async function lookupUnclaimedParticipants(
+  code: string
+): Promise<UnclaimedParticipant[]> {
+  const normalized = code.trim().toUpperCase();
+  if (!normalized) return [];
+
+  const supabase = getSupabaseClient();
+  if (supabase) {
+    const { data, error } = await supabase.rpc("lookup_unclaimed_participants", {
+      p_code: normalized,
+    });
+    if (!error && Array.isArray(data)) {
+      return data as UnclaimedParticipant[];
+    }
+    return [];
+  }
+
+  const bundles = readLocalBundles();
+  const target =
+    normalized === "DEMO26"
+      ? ensureDemoTrip()
+      : Object.values(bundles).find(
+          (b) =>
+            b.trip.id !== DEMO_TRIP_ID &&
+            b.trip.invite_code.toUpperCase() === normalized
+        );
+  if (!target) return [];
+  return target.participants
+    .filter((p) => !p.user_id && p.role !== "owner")
+    .map((p) => ({ id: p.id, display_name: p.display_name }));
+}
+
 export async function joinTripByInviteCode(
   code: string,
-  displayName: string
+  displayName: string,
+  claimParticipantId?: string | null
 ): Promise<{ tripId: string; participantId: string }> {
   const normalized = code.trim().toUpperCase();
   const cleanName = displayName.trim() || "Gość";
@@ -285,8 +323,9 @@ export async function joinTripByInviteCode(
 
   const supabase = getSupabaseClient();
   if (supabase) {
-    const { data, error } = await supabase.rpc("join_trip_by_invite_code", {
+    const { data, error } = await supabase.rpc("claim_or_join_trip", {
       p_code: normalized,
+      p_participant_id: claimParticipantId ?? null,
       p_display_name: cleanName,
     });
     if (error || !Array.isArray(data) || data.length === 0) {
@@ -300,6 +339,18 @@ export async function joinTripByInviteCode(
   const bundles = readLocalBundles();
   if (normalized === "DEMO26") {
     const demo = ensureDemoTrip();
+    if (claimParticipantId) {
+      const unclaimed = demo.participants.find(
+        (p) => p.id === claimParticipantId && !p.user_id && p.role !== "owner"
+      );
+      if (unclaimed) {
+        unclaimed.user_id = user.id;
+        bundles[DEMO_TRIP_ID] = demo;
+        writeLocalBundles(bundles);
+        setStoredParticipantId(demo.trip.id, unclaimed.id);
+        return { tripId: demo.trip.id, participantId: unclaimed.id };
+      }
+    }
     let demoMember = demo.participants.find(
       (p) => p.display_name.toLowerCase() === cleanName.toLowerCase()
     );
@@ -328,6 +379,18 @@ export async function joinTripByInviteCode(
   }
 
   let existing = bundle.participants.find((p) => p.user_id === user.id);
+  if (!existing && claimParticipantId) {
+    const unclaimed = bundle.participants.find(
+      (p) => p.id === claimParticipantId && !p.user_id && p.role !== "owner"
+    );
+    if (unclaimed) {
+      unclaimed.user_id = user.id;
+      unclaimed.guest_token = user.isAnonymous ? user.id : null;
+      writeLocalBundles(bundles);
+      setStoredParticipantId(bundle.trip.id, unclaimed.id);
+      return { tripId: bundle.trip.id, participantId: unclaimed.id };
+    }
+  }
   if (!existing) {
     existing = {
       id: generateId(),
@@ -515,6 +578,53 @@ export async function resetInviteCode(tripId: string): Promise<string> {
     b.trip = { ...b.trip, invite_code: newCode };
   });
   return newCode;
+}
+
+export async function addManualParticipant(
+  tripId: string,
+  displayName: string
+): Promise<Participant> {
+  const participant: Participant = {
+    id: generateId(),
+    trip_id: tripId,
+    user_id: null,
+    display_name: displayName.trim(),
+    guest_token: null,
+    role: "member",
+    created_at: new Date().toISOString(),
+  };
+  const supabase = getSupabaseClient();
+  if (supabase && !isDemoTripId(tripId)) {
+    const { error } = await supabase.from("participants").insert(participant);
+    throwIfError(error, "addManualParticipant");
+    return participant;
+  }
+  mutateLocal(tripId, (b) => {
+    b.participants.push(participant);
+  });
+  return participant;
+}
+
+export async function renameParticipant(
+  tripId: string,
+  participantId: string,
+  displayName: string
+) {
+  const cleanName = displayName.trim();
+  if (!cleanName) return;
+  const supabase = getSupabaseClient();
+  if (supabase && !isDemoTripId(tripId)) {
+    const { error } = await supabase
+      .from("participants")
+      .update({ display_name: cleanName })
+      .eq("id", participantId);
+    throwIfError(error, "renameParticipant");
+    return;
+  }
+  mutateLocal(tripId, (b) => {
+    const target = b.participants.find((p) => p.id === participantId);
+    if (target) target.display_name = cleanName;
+  });
 }
 
 export async function removeParticipant(tripId: string, participantId: string) {
