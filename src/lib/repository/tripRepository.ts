@@ -823,6 +823,18 @@ export async function deletePoll(tripId: string, pollId: string) {
   });
 }
 
+function nextSortOrder(): number {
+  // Fits comfortably inside PostgreSQL int4 (max 2,147,483,647) for ~68 years from 2023.
+  return Math.max(0, Math.floor((Date.now() - 1_700_000_000_000) / 1000));
+}
+
+function throwIfError(error: { message: string } | null, context: string) {
+  if (error) {
+    console.error(`[Supabase:${context}]`, error);
+    throw new Error(error.message);
+  }
+}
+
 /* ---------- CHECKLISTS ---------- */
 
 export async function createChecklistList(tripId: string, title: string): Promise<ChecklistList> {
@@ -830,12 +842,13 @@ export async function createChecklistList(tripId: string, title: string): Promis
     id: generateId(),
     trip_id: tripId,
     title: title.trim(),
-    sort_order: Date.now(),
+    sort_order: nextSortOrder(),
     created_at: new Date().toISOString(),
   };
   const supabase = getSupabaseClient();
   if (supabase && !isDemoTripId(tripId)) {
-    await supabase.from("checklist_lists").insert(list);
+    const { error } = await supabase.from("checklist_lists").insert(list);
+    throwIfError(error, "createChecklistList");
     return list;
   }
   mutateLocal(tripId, (b) => {
@@ -857,12 +870,13 @@ export async function addChecklistItem(
     label: label.trim(),
     is_done: false,
     assignee_id: assigneeId,
-    sort_order: Date.now(),
+    sort_order: nextSortOrder(),
     created_at: new Date().toISOString(),
   };
   const supabase = getSupabaseClient();
   if (supabase && !isDemoTripId(tripId)) {
-    await supabase.from("checklist_items").insert(item);
+    const { error } = await supabase.from("checklist_items").insert(item);
+    throwIfError(error, "addChecklistItem");
     return;
   }
   mutateLocal(tripId, (b) => {
@@ -873,7 +887,8 @@ export async function addChecklistItem(
 export async function toggleChecklistItem(tripId: string, itemId: string, isDone: boolean) {
   const supabase = getSupabaseClient();
   if (supabase && !isDemoTripId(tripId)) {
-    await supabase.from("checklist_items").update({ is_done: isDone }).eq("id", itemId);
+    const { error } = await supabase.from("checklist_items").update({ is_done: isDone }).eq("id", itemId);
+    throwIfError(error, "toggleChecklistItem");
     return;
   }
   mutateLocal(tripId, (b) => {
@@ -885,7 +900,8 @@ export async function toggleChecklistItem(tripId: string, itemId: string, isDone
 export async function assignChecklistItem(tripId: string, itemId: string, assigneeId: string | null) {
   const supabase = getSupabaseClient();
   if (supabase && !isDemoTripId(tripId)) {
-    await supabase.from("checklist_items").update({ assignee_id: assigneeId }).eq("id", itemId);
+    const { error } = await supabase.from("checklist_items").update({ assignee_id: assigneeId }).eq("id", itemId);
+    throwIfError(error, "assignChecklistItem");
     return;
   }
   mutateLocal(tripId, (b) => {
@@ -897,7 +913,8 @@ export async function assignChecklistItem(tripId: string, itemId: string, assign
 export async function deleteChecklistItem(tripId: string, itemId: string) {
   const supabase = getSupabaseClient();
   if (supabase && !isDemoTripId(tripId)) {
-    await supabase.from("checklist_items").delete().eq("id", itemId);
+    const { error } = await supabase.from("checklist_items").delete().eq("id", itemId);
+    throwIfError(error, "deleteChecklistItem");
     return;
   }
   mutateLocal(tripId, (b) => {
@@ -923,8 +940,10 @@ export async function createCustomTable(tripId: string, title: string): Promise<
   };
   const supabase = getSupabaseClient();
   if (supabase && !isDemoTripId(tripId)) {
-    await supabase.from("custom_tables").insert({ id, trip_id: tripId, title: table.title, created_at: now });
-    await supabase.from("custom_table_columns").insert(table.columns);
+    const { error: tableErr } = await supabase.from("custom_tables").insert({ id, trip_id: tripId, title: table.title, created_at: now });
+    throwIfError(tableErr, "createCustomTable");
+    const { error: colsErr } = await supabase.from("custom_table_columns").insert(table.columns);
+    throwIfError(colsErr, "createCustomTable.columns");
     return table;
   }
   mutateLocal(tripId, (b) => {
@@ -936,7 +955,8 @@ export async function createCustomTable(tripId: string, title: string): Promise<
 export async function deleteCustomTable(tripId: string, tableId: string) {
   const supabase = getSupabaseClient();
   if (supabase && !isDemoTripId(tripId)) {
-    await supabase.from("custom_tables").delete().eq("id", tableId);
+    const { error } = await supabase.from("custom_tables").delete().eq("id", tableId);
+    throwIfError(error, "deleteCustomTable");
     return;
   }
   mutateLocal(tripId, (b) => {
@@ -955,11 +975,12 @@ export async function addTableColumn(
     table_id: tableId,
     title: title.trim(),
     col_type: colType,
-    sort_order: Date.now(),
+    sort_order: nextSortOrder(),
   };
   const supabase = getSupabaseClient();
   if (supabase && !isDemoTripId(tripId)) {
-    await supabase.from("custom_table_columns").insert(col);
+    const { error } = await supabase.from("custom_table_columns").insert(col);
+    throwIfError(error, "addTableColumn");
     return;
   }
   mutateLocal(tripId, (b) => {
@@ -971,7 +992,8 @@ export async function addTableColumn(
 export async function deleteTableColumn(tripId: string, tableId: string, colId: string) {
   const supabase = getSupabaseClient();
   if (supabase && !isDemoTripId(tripId)) {
-    await supabase.from("custom_table_columns").delete().eq("id", colId);
+    const { error } = await supabase.from("custom_table_columns").delete().eq("id", colId);
+    throwIfError(error, "deleteTableColumn");
     return;
   }
   mutateLocal(tripId, (b) => {
@@ -991,11 +1013,12 @@ export async function addTableRow(tripId: string, tableId: string) {
     id: generateId(),
     table_id: tableId,
     cells: {},
-    sort_order: Date.now(),
+    sort_order: nextSortOrder(),
   };
   const supabase = getSupabaseClient();
   if (supabase && !isDemoTripId(tripId)) {
-    await supabase.from("custom_table_rows").insert(row);
+    const { error } = await supabase.from("custom_table_rows").insert(row);
+    throwIfError(error, "addTableRow");
     return;
   }
   mutateLocal(tripId, (b) => {
@@ -1013,13 +1036,15 @@ export async function updateTableCell(
 ) {
   const supabase = getSupabaseClient();
   if (supabase && !isDemoTripId(tripId)) {
-    const { data } = await supabase
+    const { data, error: fetchErr } = await supabase
       .from("custom_table_rows")
       .select("cells")
       .eq("id", rowId)
       .maybeSingle();
+    throwIfError(fetchErr, "updateTableCell.fetch");
     const cells = { ...((data?.cells as Record<string, string | boolean | null>) ?? {}), [colId]: value };
-    await supabase.from("custom_table_rows").update({ cells }).eq("id", rowId);
+    const { error } = await supabase.from("custom_table_rows").update({ cells }).eq("id", rowId);
+    throwIfError(error, "updateTableCell");
     return;
   }
   mutateLocal(tripId, (b) => {
@@ -1032,7 +1057,8 @@ export async function updateTableCell(
 export async function deleteTableRow(tripId: string, tableId: string, rowId: string) {
   const supabase = getSupabaseClient();
   if (supabase && !isDemoTripId(tripId)) {
-    await supabase.from("custom_table_rows").delete().eq("id", rowId);
+    const { error } = await supabase.from("custom_table_rows").delete().eq("id", rowId);
+    throwIfError(error, "deleteTableRow");
     return;
   }
   mutateLocal(tripId, (b) => {
