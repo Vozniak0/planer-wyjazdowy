@@ -678,11 +678,42 @@ export async function recordSettlement(
   };
   const supabase = getSupabaseClient();
   if (supabase && !isDemoTripId(tripId)) {
-    await supabase.from("settlements").insert(settlement);
+    const { error } = await supabase.from("settlements").insert(settlement);
+    throwIfError(error, "recordSettlement");
     return;
   }
   mutateLocal(tripId, (b) => {
     b.settlements.unshift(settlement);
+  });
+}
+
+export async function deleteSettlement(tripId: string, settlementId: string) {
+  const supabase = getSupabaseClient();
+  if (supabase && !isDemoTripId(tripId)) {
+    const { error } = await supabase
+      .from("settlements")
+      .delete()
+      .eq("id", settlementId);
+    throwIfError(error, "deleteSettlement");
+    return;
+  }
+  mutateLocal(tripId, (b) => {
+    b.settlements = b.settlements.filter((s) => s.id !== settlementId);
+  });
+}
+
+export async function clearTripSettlements(tripId: string) {
+  const supabase = getSupabaseClient();
+  if (supabase && !isDemoTripId(tripId)) {
+    const { error } = await supabase
+      .from("settlements")
+      .delete()
+      .eq("trip_id", tripId);
+    throwIfError(error, "clearTripSettlements");
+    return;
+  }
+  mutateLocal(tripId, (b) => {
+    b.settlements = [];
   });
 }
 

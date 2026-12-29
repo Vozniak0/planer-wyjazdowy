@@ -15,7 +15,9 @@ import {
 import { simplifyDebts } from "@/lib/expenses/simplifyDebts";
 import {
   addExpense,
+  clearTripSettlements,
   deleteExpense,
+  deleteSettlement,
   recordSettlement,
 } from "@/lib/repository/tripRepository";
 import type { SplitType } from "@/types/trip";
@@ -132,7 +134,16 @@ export default function ExpensesPage() {
   };
 
   const handleDeleteExpense = async (id: string) => {
+    const remainingExpenses = expenses.filter((e) => e.id !== id);
     await deleteExpense(trip.id, id);
+    if (remainingExpenses.length === 0 && settlements.length > 0) {
+      await clearTripSettlements(trip.id);
+    }
+    await refresh();
+  };
+
+  const handleDeleteSettlement = async (id: string) => {
+    await deleteSettlement(trip.id, id);
     await refresh();
   };
 
@@ -255,14 +266,24 @@ export default function ExpensesPage() {
               {settlements.map((st) => (
                 <div
                   key={st.id}
-                  className="rounded-[18px] bg-[var(--surface-low)] border border-[var(--border-subtle)]/60 px-4 py-3 flex items-center justify-between text-xs text-[var(--text-secondary)]"
+                  className="rounded-[18px] bg-[var(--surface-low)] border border-[var(--border-subtle)]/60 px-4 py-3 flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)]"
                 >
-                  <span>
+                  <span className="truncate">
                     {nameOf(st.from_participant_id)} → {nameOf(st.to_participant_id)}
                   </span>
-                  <span className="font-mono-num font-bold text-[var(--success)]">
-                    {formatCurrency(st.amount_cents, trip.currency)}
-                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="font-mono-num font-bold text-[var(--success)]">
+                      {formatCurrency(st.amount_cents, trip.currency)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteSettlement(st.id)}
+                      aria-label="Cofnij rozliczenie"
+                      className="p-1 rounded-full text-[var(--text-secondary)] hover:text-[var(--error)] hover:bg-[var(--error-bg)]/50 transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.65} />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
