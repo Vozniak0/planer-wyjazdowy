@@ -10,7 +10,6 @@ import {
   Compass,
   FileText,
   MoreHorizontal,
-  Table2,
   Wallet,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -32,8 +31,7 @@ export function BottomNav({ tripId }: { tripId: string }) {
 
   const moreLinks = [
     { href: `${base}/polls`, label: "Ankiety", desc: "Głosowania grupy", icon: BarChart3 },
-    { href: `${base}/lists`, label: "Listy", desc: "Do zabrania i zakupy", icon: CheckSquare },
-    { href: `${base}/tables`, label: "Tabele", desc: "Kto co przyniesie", icon: Table2 },
+    { href: `${base}/lists`, label: "Listy", desc: "Checklisty i tabele", icon: CheckSquare },
     { href: `${base}/notes`, label: "Notatki", desc: "Ważne informacje i kody", icon: FileText },
   ];
 

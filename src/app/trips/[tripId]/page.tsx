@@ -12,7 +12,6 @@ import {
   Lock,
   Settings,
   Share2,
-  Table2,
   Wallet,
 } from "lucide-react";
 import { useTrip } from "@/components/providers/TripProvider";
@@ -121,10 +120,12 @@ export default function TripOverviewPage() {
     { href: `${base}/schedule`, label: "Harmonogram", meta: `${schedule.length}`, icon: Calendar },
     { href: `${base}/expenses`, label: "Wydatki", meta: `${expenses.length}`, icon: Wallet },
     { href: `${base}/polls`, label: "Ankiety", meta: `${openPolls} otw.`, icon: BarChart3 },
-    { href: `${base}/lists`, label: "Listy", meta: formatRatio(doneItems, totalItems), icon: CheckSquare },
-    { href: `${base}/tables`, label: "Tabele", meta: `${tables.length}`, icon: Table2 },
     { href: `${base}/notes`, label: "Notatki", meta: `${notes.length}`, icon: FileText },
   ];
+  const listsMeta =
+    tables.length > 0
+      ? `${formatRatio(doneItems, totalItems)} · ${tables.length} tab.`
+      : formatRatio(doneItems, totalItems);
 
   return (
     <main className="px-5 pt-5 pb-6">
@@ -214,7 +215,7 @@ export default function TripOverviewPage() {
         </Link>
       </section>
 
-      <section aria-label="Moduły wyjazdu">
+      <section aria-label="Moduły wyjazdu" className="space-y-3">
         <div className="grid grid-cols-2 gap-3">
           {modules.map((m) => {
             const Icon = m.icon;
@@ -240,6 +241,29 @@ export default function TripOverviewPage() {
             );
           })}
         </div>
+
+        <Link
+          href={`${base}/lists`}
+          className="rounded-[22px] bg-[var(--surface-card)] border border-[var(--border-subtle)]/70 p-4 flex items-center justify-between gap-4 hover:border-[var(--text-primary)]/40 transition-colors active:scale-[0.98]"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <CheckSquare
+              className="h-5 w-5 text-[var(--text-primary)] shrink-0"
+              strokeWidth={1.65}
+            />
+            <div className="min-w-0">
+              <div className="text-[15px] font-semibold text-[var(--text-on-surface)]">
+                Listy
+              </div>
+              <div className="text-xs text-[var(--text-secondary)]">
+                Checklisty i tabele podziału
+              </div>
+            </div>
+          </div>
+          <span className="font-mono-num text-xs text-[var(--text-secondary)] shrink-0">
+            {listsMeta}
+          </span>
+        </Link>
       </section>
 
       {shareOpen && (
