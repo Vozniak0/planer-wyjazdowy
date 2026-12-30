@@ -98,7 +98,12 @@ export function BottomSheet({
       const el = document.activeElement;
       if (!el) return false;
       const tag = el.tagName;
-      return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+      return (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        (el instanceof HTMLElement && el.isContentEditable)
+      );
     };
 
     const syncViewport = () => {
@@ -111,12 +116,19 @@ export function BottomSheet({
 
       const vvH = Math.round(vv.height);
       const vvTop = Math.max(0, Math.round(vv.offsetTop));
-      const keyboardOpen = vvH < layoutH - 80;
+      // An iOS software keyboard is >= 220px tall, whereas Safari's collapsible
+      // bottom toolbar alone can be ~80-120px. Also, once focus leaves all form
+      // controls (e.g. tapping ✓ Done), the keyboard is closing/closed.
+      const keyboardOpen = isFormControlFocused() && vvH < layoutH - 150;
 
       if (!keyboardOpen) {
-        // Keyboard is closed: never let stale iOS visualViewport.offsetTop push
-        // the bottom sheet off-screen.
-        setViewportMetrics({ visibleHeight: layoutH, keyboardInset: 0 });
+        // If vvH is still small because the keyboard is mid-dismiss animation,
+        // fall back to layoutH so the sheet never stays clipped to keyboard height.
+        const safeH = vvH >= layoutH - 150 ? Math.min(vvH, layoutH) : layoutH;
+        setViewportMetrics({
+          visibleHeight: Math.max(240, safeH),
+          keyboardInset: 0,
+        });
         return;
       }
 
@@ -130,15 +142,16 @@ export function BottomSheet({
     };
 
     const recoveryTimers: number[] = [];
-    const scheduleKeyboardDismissRecovery = () => {
+    const clearRecoveryTimers = () => {
       for (const id of recoveryTimers) window.clearTimeout(id);
       recoveryTimers.length = 0;
+    };
 
-      // iOS Safari often finishes dismissing the keyboard 100-350ms after blur
-      // and can leave visualViewport.offsetTop stuck until scrollTo(0, 0).
-      for (const delay of [60, 180, 360]) {
+    const scheduleSyncSequence = (delays: number[], resetScroll: boolean) => {
+      clearRecoveryTimers();
+      for (const delay of delays) {
         const id = window.setTimeout(() => {
-          if (!isFormControlFocused()) {
+          if (resetScroll && !isFormControlFocused()) {
             window.scrollTo(0, 0);
           }
           syncViewport();
@@ -147,8 +160,22 @@ export function BottomSheet({
       }
     };
 
+    const onFocusIn = () => {
+      if (isFormControlFocused()) {
+        scheduleSyncSequence([60, 200, 420], false);
+      }
+    };
+
     const onFocusOut = () => {
-      scheduleKeyboardDismissRecovery();
+      // Immediately clear keyboard skirt on next frame if focus left all inputs
+      // (e.g. user tapped ✓ Done on iOS keyboard bar), then re-sync after animation.
+      window.requestAnimationFrame(() => {
+        if (!isFormControlFocused()) {
+          window.scrollTo(0, 0);
+          syncViewport();
+        }
+      });
+      scheduleSyncSequence([80, 220, 480], true);
     };
 
     syncViewport();
@@ -158,6 +185,7 @@ export function BottomSheet({
       vv.addEventListener("scroll", syncViewport);
     }
     window.addEventListener("resize", syncViewport);
+    document.addEventListener("focusin", onFocusIn);
     document.addEventListener("focusout", onFocusOut);
 
     // Move focus into dialog without scrolling the page (only on initial open)
@@ -167,9 +195,10 @@ export function BottomSheet({
 
     return () => {
       window.cancelAnimationFrame(focusTimer);
-      for (const id of recoveryTimers) window.clearTimeout(id);
+      clearRecoveryTimers();
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("resize", syncViewport);
+      document.removeEventListener("focusin", onFocusIn);
       document.removeEventListener("focusout", onFocusOut);
       if (vv) {
         vv.removeEventListener("resize", syncViewport);
