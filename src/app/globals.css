@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: light;
   --bg-canvas: #F1EDEE;
   --bg-surface: #ECE7E9;
   --surface-card: #FFFFFF;
@@ -22,7 +23,33 @@
   --scrim: rgba(24, 18, 35, 0.42);
 }
 
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg-canvas: #141316;
+    --bg-surface: #1F1D22;
+    --surface-card: #1F1D22;
+    --surface-low: #252328;
+    --surface-high: #2E2B32;
+    --text-primary: #CDC2DA;
+    --text-on-surface: #E6E1E3;
+    --text-secondary: #B2A7BE;
+    --outline: #948F96;
+    --border-subtle: #3A3640;
+    --btn-primary-bg: #CDC2DA;
+    --btn-primary-hover: #EADEF6;
+    --btn-primary-fg: #181223;
+    --badge-bg: #2E2B32;
+    --badge-fg: #E8E0EB;
+    --success: #6CC497;
+    --error: #FFB4AB;
+    --error-bg: #4A1C1C;
+    --scrim: rgba(0, 0, 0, 0.65);
+  }
+}
+
 [data-theme="dark"] {
+  color-scheme: dark;
   --bg-canvas: #141316;
   --bg-surface: #1F1D22;
   --surface-card: #1F1D22;
@@ -65,7 +92,6 @@ body {
   overflow-x: hidden;
   overscroll-behavior-y: contain;
   scrollbar-gutter: stable;
-  transition: background-color 180ms ease-out, color 180ms ease-out;
 }
 
 /* Native-like tap response: eliminate double-tap zoom delay on interactive elements */

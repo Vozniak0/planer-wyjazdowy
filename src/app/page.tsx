@@ -29,6 +29,41 @@ import {
 import { daysUntil, formatShortDate, pluralDaysPl } from "@/lib/format";
 import type { CurrencyCode, Trip } from "@/types/trip";
 
+const MY_TRIPS_CACHE_PREFIX = "planer-wyjazdowy:my-trips-cache:v1:";
+
+function readCachedTrips(userId: string): Trip[] | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(`${MY_TRIPS_CACHE_PREFIX}${userId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as Trip[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedTrips(userId: string, list: Trip[]) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      `${MY_TRIPS_CACHE_PREFIX}${userId}`,
+      JSON.stringify(list)
+    );
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function clearCachedTrips(userId: string) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(`${MY_TRIPS_CACHE_PREFIX}${userId}`);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export default function HomePage() {
   const router = useRouter();
   const { resolvedTheme, toggleTheme } = useTheme();
@@ -49,9 +84,23 @@ export default function HomePage() {
   const [currency, setCurrency] = useState<CurrencyCode>("PLN");
 
   const loadTrips = useCallback(async () => {
-    setTripsLoading(true);
-    const list = await listMyTrips(user);
-    setTrips(list);
+    if (!user) {
+      setTrips([]);
+      setTripsLoading(false);
+      return;
+    }
+
+    const cached = readCachedTrips(user.id);
+    if (cached) {
+      setTrips(cached);
+      setTripsLoading(false);
+    } else {
+      setTripsLoading(true);
+    }
+
+    const fresh = await listMyTrips(user);
+    setTrips(fresh);
+    writeCachedTrips(user.id, fresh);
     setTripsLoading(false);
   }, [user]);
 
@@ -71,6 +120,12 @@ export default function HomePage() {
       setCreatorName(user.displayName);
     }
   }, [user, creatorName]);
+
+  const handleSignOut = async () => {
+    if (user) clearCachedTrips(user.id);
+    setTrips([]);
+    await signOut();
+  };
 
   const handleCreateTrip = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -179,9 +234,9 @@ export default function HomePage() {
           {isAuthenticated && (
             <button
               type="button"
-              onClick={() => void signOut()}
+              onClick={() => void handleSignOut()}
               aria-label="Wyloguj się"
-              className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--surface-high)] transition-colors cursor-pointer"
+              className="flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--surface-high)] transition-colors cursor-pointer"
             >
               <LogOut className="h-5 w-5" strokeWidth={1.75} />
             </button>
@@ -189,7 +244,7 @@ export default function HomePage() {
         </div>
       </div>
 
-      {authLoading ? (
+      {authLoading || tripsLoading ? (
         <div className="flex-1 flex flex-col" aria-label="Wczytywanie">
           <div className="mb-8 space-y-2.5">
             <Skeleton className="h-9 w-48" />
@@ -216,11 +271,7 @@ export default function HomePage() {
           </section>
 
           <section className="space-y-3 mb-8 flex-1">
-            {authLoading || tripsLoading ? (
-              <Card className="py-10 text-center text-sm text-[var(--text-secondary)]">
-                Wczytywanie...
-              </Card>
-            ) : trips.length === 0 ? (
+            {trips.length === 0 ? (
               <Card className="py-10 text-center space-y-2">
                 <div className="text-sm font-medium text-[var(--text-on-surface)]">
                   Nie masz jeszcze żadnego wyjazdu
@@ -256,7 +307,7 @@ export default function HomePage() {
             </p>
           </section>
 
-          {!authLoading && !tripsLoading && trips.length > 0 && (
+          {trips.length > 0 && (
             <section className="mb-8 space-y-3">
               <div className="flex items-center justify-between px-1">
                 <span className="text-xs font-medium text-[var(--text-secondary)]">
