@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { FloatingAddButton } from "@/components/ui/FloatingAddButton";
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { TripModuleSkeleton } from "@/components/ui/Skeleton";
 import { formatDayTab, getTripDays } from "@/lib/format";
 import {
   deleteScheduleItem,
@@ -22,6 +23,7 @@ export default function SchedulePage() {
   const [selectedDay, setSelectedDay] = useState<string>("");
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<ScheduleItem | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const [timeSlot, setTimeSlot] = useState("10:00");
   const [title, setTitle] = useState("");
@@ -41,11 +43,7 @@ export default function SchedulePage() {
   const activeDay = selectedDay && days.includes(selectedDay) ? selectedDay : days[0] ?? "";
 
   if (loading || !bundle) {
-    return (
-      <div className="px-5 pt-16 text-center text-sm text-[var(--text-secondary)]">
-        Wczytywanie harmonogramu...
-      </div>
-    );
+    return <TripModuleSkeleton variant="schedule" />;
   }
 
   const dayItems = bundle.schedule
@@ -54,6 +52,7 @@ export default function SchedulePage() {
 
   const openNew = () => {
     setEditing(null);
+    setConfirmDelete(false);
     setTimeSlot("10:00");
     setTitle("");
     setLocation("");
@@ -63,6 +62,7 @@ export default function SchedulePage() {
 
   const openEdit = (item: ScheduleItem) => {
     setEditing(item);
+    setConfirmDelete(false);
     setTimeSlot(item.time_slot);
     setTitle(item.title);
     setLocation(item.location);
@@ -74,27 +74,44 @@ export default function SchedulePage() {
     e.preventDefault();
     if (!title.trim() || !activeDay) return;
     setSaving(true);
-    await saveScheduleItem(bundle.trip.id, {
-      id: editing?.id,
-      day_date: activeDay,
-      time_slot: timeSlot || "09:00",
-      title,
-      location,
-      notes,
-      created_by: currentParticipant?.id ?? null,
-    });
-    await refresh();
-    setSaving(false);
-    setSheetOpen(false);
-    toast.success(editing ? "Zapisano punkt planu" : "Dodano punkt planu");
+    try {
+      await saveScheduleItem(bundle.trip.id, {
+        id: editing?.id,
+        day_date: activeDay,
+        time_slot: timeSlot || "09:00",
+        title,
+        location,
+        notes,
+        created_by: currentParticipant?.id ?? null,
+      });
+      await refresh();
+      setSheetOpen(false);
+      toast.success(editing ? "Zapisano punkt planu" : "Dodano punkt planu");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Nie udało się zapisać punktu planu."
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleDelete = async () => {
     if (!editing) return;
-    await deleteScheduleItem(bundle.trip.id, editing.id);
-    await refresh();
-    setSheetOpen(false);
-    toast.success("Usunięto punkt planu");
+    setSaving(true);
+    try {
+      await deleteScheduleItem(bundle.trip.id, editing.id);
+      await refresh();
+      setConfirmDelete(false);
+      setSheetOpen(false);
+      toast.success("Usunięto punkt planu");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Nie udało się usunąć punktu planu."
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -139,45 +156,46 @@ export default function SchedulePage() {
           </Card>
         ) : (
           dayItems.map((item) => (
-            <button
+            <Card
               key={item.id}
-              type="button"
-              onClick={() => openEdit(item)}
-              className="w-full text-left block cursor-pointer"
+              className="relative flex gap-4 items-start hover:border-[var(--text-primary)]/40 transition-colors"
             >
-              <Card className="flex gap-4 items-start hover:border-[var(--text-primary)]/40 transition-colors">
-                <div className="font-mono-num text-sm font-bold text-[var(--text-primary)] pt-0.5 w-14 shrink-0">
-                  {item.time_slot}
+              <button
+                type="button"
+                onClick={() => openEdit(item)}
+                aria-label={`Edytuj punkt planu: ${item.title}`}
+                className="absolute inset-0 rounded-[24px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--text-primary)]"
+              />
+              <div className="pointer-events-none font-mono-num text-sm font-bold text-[var(--text-primary)] pt-0.5 w-14 shrink-0">
+                {item.time_slot}
+              </div>
+              <div className="pointer-events-none min-w-0 flex-1 border-l border-[var(--border-subtle)] pl-4">
+                <div className="text-[15px] font-semibold text-[var(--text-on-surface)]">
+                  {item.title}
                 </div>
-                <div className="min-w-0 flex-1 border-l border-[var(--border-subtle)] pl-4">
-                  <div className="text-[15px] font-semibold text-[var(--text-on-surface)]">
-                    {item.title}
-                  </div>
-                  {item.location && (
-                    <a
-                      href={
-                        /^https?:\/\//i.test(item.location)
-                          ? item.location
-                          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.location)}`
-                      }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                      className="mt-1 inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline-offset-2 hover:underline max-w-full"
-                    >
-                      <MapPin className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-                      <span className="truncate">{item.location}</span>
-                      <ExternalLink className="h-3 w-3 shrink-0 opacity-65" />
-                    </a>
-                  )}
-                  {item.notes && (
-                    <p className="mt-1.5 text-xs text-[var(--text-secondary)] leading-relaxed">
-                      {item.notes}
-                    </p>
-                  )}
-                </div>
-              </Card>
-            </button>
+                {item.location && (
+                  <a
+                    href={
+                      /^https?:\/\//i.test(item.location)
+                        ? item.location
+                        : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.location)}`
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="pointer-events-auto relative z-10 mt-1 inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline-offset-2 hover:underline max-w-full"
+                  >
+                    <MapPin className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                    <span className="truncate">{item.location}</span>
+                    <ExternalLink className="h-3 w-3 shrink-0 opacity-65" />
+                  </a>
+                )}
+                {item.notes && (
+                  <p className="mt-1.5 text-xs text-[var(--text-secondary)] leading-relaxed">
+                    {item.notes}
+                  </p>
+                )}
+              </div>
+            </Card>
           ))
         )}
       </div>
@@ -189,7 +207,10 @@ export default function SchedulePage() {
 
       <BottomSheet
         open={sheetOpen}
-        onClose={() => setSheetOpen(false)}
+        onClose={() => {
+          setSheetOpen(false);
+          setConfirmDelete(false);
+        }}
         title={editing ? "Edytuj punkt" : "Nowy punkt planu"}
       >
         <form onSubmit={handleSave} className="space-y-4">
@@ -247,13 +268,40 @@ export default function SchedulePage() {
             {saving ? "Zapisywanie..." : editing ? "Zapisz zmiany" : "Dodaj do planu"}
           </Button>
           {editing && (
-            <Button
-              variant="danger"
-              size="lg"
-              onClick={handleDelete}
-            >
-              <Trash2 className="h-4 w-4" /> Usuń punkt
-            </Button>
+            confirmDelete ? (
+              <div className="rounded-[18px] bg-[var(--error-bg)]/40 border border-[var(--error)]/30 p-3 space-y-2">
+                <p className="text-xs text-[var(--error)] font-medium">
+                  Na pewno usunąć ten punkt z harmonogramu?
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={saving}
+                    onClick={() => setConfirmDelete(false)}
+                  >
+                    Anuluj
+                  </Button>
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    disabled={saving}
+                    onClick={() => void handleDelete()}
+                  >
+                    Usuń
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button
+                variant="danger"
+                size="lg"
+                disabled={saving}
+                onClick={() => setConfirmDelete(true)}
+              >
+                <Trash2 className="h-4 w-4" /> Usuń punkt
+              </Button>
+            )
           )}
         </form>
       </BottomSheet>

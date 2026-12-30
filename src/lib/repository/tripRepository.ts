@@ -615,15 +615,20 @@ export async function saveScheduleItem(
   const supabase = getSupabaseClient();
   if (supabase && !isDemoTripId(tripId)) {
     if (item.id) {
-      await supabase.from("schedule_items").update({
-        day_date: record.day_date,
-        time_slot: record.time_slot,
-        title: record.title,
-        location: record.location,
-        notes: record.notes,
-      }).eq("id", item.id);
+      const { error } = await supabase
+        .from("schedule_items")
+        .update({
+          day_date: record.day_date,
+          time_slot: record.time_slot,
+          title: record.title,
+          location: record.location,
+          notes: record.notes,
+        })
+        .eq("id", item.id);
+      throwIfError(error, "saveScheduleItem.update");
     } else {
-      await supabase.from("schedule_items").insert(record);
+      const { error } = await supabase.from("schedule_items").insert(record);
+      throwIfError(error, "saveScheduleItem.insert");
     }
     return;
   }
@@ -642,7 +647,8 @@ export async function saveScheduleItem(
 export async function deleteScheduleItem(tripId: string, id: string) {
   const supabase = getSupabaseClient();
   if (supabase && !isDemoTripId(tripId)) {
-    await supabase.from("schedule_items").delete().eq("id", id);
+    const { error } = await supabase.from("schedule_items").delete().eq("id", id);
+    throwIfError(error, "deleteScheduleItem");
     return;
   }
   mutateLocal(tripId, (b) => {
@@ -882,7 +888,7 @@ export async function createPoll(
 
   const supabase = getSupabaseClient();
   if (supabase && !isDemoTripId(tripId)) {
-    await supabase.from("polls").insert({
+    const { error: pollErr } = await supabase.from("polls").insert({
       id: poll.id,
       trip_id: tripId,
       question: poll.question,
@@ -891,8 +897,12 @@ export async function createPoll(
       created_by: poll.created_by,
       created_at: now,
     });
+    throwIfError(pollErr, "createPoll");
     if (poll.options.length > 0) {
-      await supabase.from("poll_options").insert(poll.options);
+      const { error: optsErr } = await supabase
+        .from("poll_options")
+        .insert(poll.options);
+      throwIfError(optsErr, "createPoll.options");
     }
     return;
   }
@@ -911,29 +921,36 @@ export async function togglePollVote(
   const supabase = getSupabaseClient();
   if (supabase && !isDemoTripId(tripId)) {
     if (!allowMultiple) {
-      await supabase
+      const { error: clearErr } = await supabase
         .from("poll_votes")
         .delete()
         .eq("poll_id", pollId)
         .eq("participant_id", participantId);
+      throwIfError(clearErr, "togglePollVote.clear");
     }
-    const { data: existing } = await supabase
+    const { data: existing, error: fetchErr } = await supabase
       .from("poll_votes")
       .select("id")
       .eq("option_id", optionId)
       .eq("participant_id", participantId)
       .maybeSingle();
+    throwIfError(fetchErr, "togglePollVote.fetch");
     if (existing) {
       if (allowMultiple) {
-        await supabase.from("poll_votes").delete().eq("id", existing.id);
+        const { error: delErr } = await supabase
+          .from("poll_votes")
+          .delete()
+          .eq("id", existing.id);
+        throwIfError(delErr, "togglePollVote.delete");
       }
     } else {
-      await supabase.from("poll_votes").insert({
+      const { error: insErr } = await supabase.from("poll_votes").insert({
         id: generateId(),
         poll_id: pollId,
         option_id: optionId,
         participant_id: participantId,
       });
+      throwIfError(insErr, "togglePollVote.insert");
     }
     return;
   }
@@ -964,7 +981,11 @@ export async function togglePollVote(
 export async function togglePollClosed(tripId: string, pollId: string, isClosed: boolean) {
   const supabase = getSupabaseClient();
   if (supabase && !isDemoTripId(tripId)) {
-    await supabase.from("polls").update({ is_closed: isClosed }).eq("id", pollId);
+    const { error } = await supabase
+      .from("polls")
+      .update({ is_closed: isClosed })
+      .eq("id", pollId);
+    throwIfError(error, "togglePollClosed");
     return;
   }
   mutateLocal(tripId, (b) => {
@@ -976,7 +997,8 @@ export async function togglePollClosed(tripId: string, pollId: string, isClosed:
 export async function deletePoll(tripId: string, pollId: string) {
   const supabase = getSupabaseClient();
   if (supabase && !isDemoTripId(tripId)) {
-    await supabase.from("polls").delete().eq("id", pollId);
+    const { error } = await supabase.from("polls").delete().eq("id", pollId);
+    throwIfError(error, "deletePoll");
     return;
   }
   mutateLocal(tripId, (b) => {
@@ -1263,14 +1285,19 @@ export async function saveNote(
   const supabase = getSupabaseClient();
   if (supabase && !isDemoTripId(tripId)) {
     if (input.id) {
-      await supabase.from("notes").update({
-        title: note.title,
-        content: note.content,
-        is_pinned: note.is_pinned,
-        updated_at: now,
-      }).eq("id", input.id);
+      const { error } = await supabase
+        .from("notes")
+        .update({
+          title: note.title,
+          content: note.content,
+          is_pinned: note.is_pinned,
+          updated_at: now,
+        })
+        .eq("id", input.id);
+      throwIfError(error, "saveNote.update");
     } else {
-      await supabase.from("notes").insert(note);
+      const { error } = await supabase.from("notes").insert(note);
+      throwIfError(error, "saveNote.insert");
     }
     return;
   }
@@ -1294,7 +1321,8 @@ export async function saveNote(
 export async function deleteNote(tripId: string, noteId: string) {
   const supabase = getSupabaseClient();
   if (supabase && !isDemoTripId(tripId)) {
-    await supabase.from("notes").delete().eq("id", noteId);
+    const { error } = await supabase.from("notes").delete().eq("id", noteId);
+    throwIfError(error, "deleteNote");
     return;
   }
   mutateLocal(tripId, (b) => {

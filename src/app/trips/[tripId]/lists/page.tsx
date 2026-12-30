@@ -8,6 +8,7 @@ import { TopBar } from "@/components/ui/TopBar";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { TripModuleSkeleton } from "@/components/ui/Skeleton";
 import { TableEditor } from "@/components/trip/TableEditor";
 import { formatRatio } from "@/lib/format";
 import {
@@ -33,11 +34,7 @@ export default function ListsPage() {
   const [confirmDeleteList, setConfirmDeleteList] = useState(false);
 
   if (loading || !bundle) {
-    return (
-      <div className="px-5 pt-16 text-center text-sm text-[var(--text-secondary)]">
-        Wczytywanie list...
-      </div>
-    );
+    return <TripModuleSkeleton variant="lists" />;
   }
 
   const tabs: {

@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { FloatingAddButton } from "@/components/ui/FloatingAddButton";
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { TripModuleSkeleton } from "@/components/ui/Skeleton";
 import {
   formatCurrency,
   formatShortDate,
@@ -30,6 +31,8 @@ export default function ExpensesPage() {
   const toast = useToast();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<Expense | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [confirmDeleteSheet, setConfirmDeleteSheet] = useState(false);
 
   const [title, setTitle] = useState("");
   const [amountInput, setAmountInput] = useState("");
@@ -51,11 +54,7 @@ export default function ExpensesPage() {
   }, [bundle]);
 
   if (loading || !bundle) {
-    return (
-      <div className="px-5 pt-16 text-center text-sm text-[var(--text-secondary)]">
-        Wczytywanie wydatków...
-      </div>
-    );
+    return <TripModuleSkeleton variant="expenses" />;
   }
 
   const { trip, participants, expenses, settlements } = bundle;
@@ -65,6 +64,7 @@ export default function ExpensesPage() {
 
   const openAddSheet = () => {
     setEditing(null);
+    setConfirmDeleteSheet(false);
     setTitle("");
     setAmountInput("");
     setPaidBy(currentParticipant?.id ?? participants[0]?.id ?? "");
@@ -77,6 +77,7 @@ export default function ExpensesPage() {
 
   const openEditSheet = (exp: Expense) => {
     setEditing(exp);
+    setConfirmDeleteSheet(false);
     setTitle(exp.title);
     setAmountInput((exp.amount_cents / 100).toFixed(2).replace(".", ","));
     setPaidBy(exp.paid_by);
@@ -200,6 +201,8 @@ export default function ExpensesPage() {
         await clearTripSettlements(trip.id);
       }
       await refresh();
+      setConfirmDeleteId(null);
+      setConfirmDeleteSheet(false);
       setSheetOpen(false);
       toast.success("Usunięto wydatek");
     } catch (err) {
@@ -289,7 +292,7 @@ export default function ExpensesPage() {
             <h2 className="font-display text-base font-semibold text-[var(--text-on-surface)]">
               Rozliczenia
             </h2>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
               <span className="font-mono-num text-xs text-[var(--text-secondary)]">
                 {transfers.length === 0 ? "0 przelewów" : `${transfers.length} przel.`}
               </span>
@@ -298,9 +301,9 @@ export default function ExpensesPage() {
                   type="button"
                   onClick={() => void handleCopySummary()}
                   aria-label="Kopiuj podsumowanie rozliczeń"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--surface-high)] hover:text-[var(--text-on-surface)] transition-colors cursor-pointer"
+                  className="-mr-2 inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--surface-high)] hover:text-[var(--text-on-surface)] transition-colors cursor-pointer"
                 >
-                  <Copy className="h-3.5 w-3.5" strokeWidth={1.85} />
+                  <Copy className="h-4 w-4" strokeWidth={1.85} />
                 </button>
               )}
             </div>
@@ -358,42 +361,73 @@ export default function ExpensesPage() {
             </Card>
           ) : (
             <div className="space-y-2.5">
-              {expenses.map((exp) => (
-                <Card
-                  key={exp.id}
-                  className="flex items-center justify-between gap-3 py-4 cursor-pointer hover:border-[var(--text-primary)]/40 transition-colors"
-                  onClick={() => openEditSheet(exp)}
-                >
-                  <div className="min-w-0">
-                    <div className="text-[15px] font-semibold text-[var(--text-on-surface)] truncate">
-                      {exp.title}
-                    </div>
-                    <div className="text-xs text-[var(--text-secondary)] mt-0.5">
-                      Zapłacił(a) {nameOf(exp.paid_by)} ·{" "}
-                      {exp.split_type === "equal"
-                        ? `na ${exp.splits.length} os.`
-                        : "podział własny"}{" "}
-                      · {formatShortDate(exp.expense_date)}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <div className="font-mono-num text-sm font-bold text-[var(--text-primary)]">
-                      {formatCurrency(exp.amount_cents, trip.currency, false)}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void handleDeleteExpense(exp.id);
-                      }}
-                      aria-label="Usuń wydatek"
-                      className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-secondary)] hover:text-[var(--error)] hover:bg-[var(--error-bg)]/50 transition-colors cursor-pointer"
+              {expenses.map((exp) => {
+                const isConfirming = confirmDeleteId === exp.id;
+                return (
+                  <Card
+                    key={exp.id}
+                    className="py-4 hover:border-[var(--text-primary)]/40 transition-colors"
+                  >
+                    <div
+                      className="flex items-center justify-between gap-3 cursor-pointer"
+                      onClick={() => openEditSheet(exp)}
                     >
-                      <Trash2 className="h-4 w-4" strokeWidth={1.65} />
-                    </button>
-                  </div>
-                </Card>
-              ))}
+                      <div className="min-w-0">
+                        <div className="text-[15px] font-semibold text-[var(--text-on-surface)] truncate">
+                          {exp.title}
+                        </div>
+                        <div className="text-xs text-[var(--text-secondary)] mt-0.5">
+                          Zapłacił(a) {nameOf(exp.paid_by)} ·{" "}
+                          {exp.split_type === "equal"
+                            ? `na ${exp.splits.length} os.`
+                            : "podział własny"}{" "}
+                          · {formatShortDate(exp.expense_date)}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0 -mr-2">
+                        <div className="font-mono-num text-sm font-bold text-[var(--text-primary)]">
+                          {formatCurrency(exp.amount_cents, trip.currency, false)}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setConfirmDeleteId(isConfirming ? null : exp.id);
+                          }}
+                          aria-label="Usuń wydatek"
+                          className="flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-secondary)] hover:text-[var(--error)] hover:bg-[var(--error-bg)]/50 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="h-4 w-4" strokeWidth={1.65} />
+                        </button>
+                      </div>
+                    </div>
+
+                    {isConfirming && (
+                      <div className="mt-3 pt-3 border-t border-[var(--error)]/25 flex items-center justify-between gap-2">
+                        <span className="text-xs font-medium text-[var(--error)]">
+                          Usunąć ten wydatek?
+                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setConfirmDeleteId(null)}
+                          >
+                            Anuluj
+                          </Button>
+                          <Button
+                            variant="danger"
+                            size="sm"
+                            onClick={() => void handleDeleteExpense(exp.id)}
+                          >
+                            Usuń
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </Card>
+                );
+              })}
             </div>
           )}
         </section>
@@ -407,12 +441,12 @@ export default function ExpensesPage() {
               {settlements.map((st) => (
                 <div
                   key={st.id}
-                  className="rounded-[18px] bg-[var(--surface-low)] border border-[var(--border-subtle)]/60 px-4 py-3 flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)]"
+                  className="rounded-[18px] bg-[var(--surface-low)] border border-[var(--border-subtle)]/60 px-4 py-2 flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)]"
                 >
                   <span className="truncate">
                     {nameOf(st.from_participant_id)} → {nameOf(st.to_participant_id)}
                   </span>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-1 shrink-0 -mr-2">
                     <span className="font-mono-num font-bold text-[var(--success)]">
                       {formatCurrency(st.amount_cents, trip.currency)}
                     </span>
@@ -420,7 +454,7 @@ export default function ExpensesPage() {
                       type="button"
                       onClick={() => void handleDeleteSettlement(st.id)}
                       aria-label="Cofnij rozliczenie"
-                      className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] hover:text-[var(--error)] hover:bg-[var(--error-bg)]/50 transition-colors cursor-pointer"
+                      className="flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-secondary)] hover:text-[var(--error)] hover:bg-[var(--error-bg)]/50 transition-colors cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" strokeWidth={1.65} />
                     </button>
@@ -436,7 +470,10 @@ export default function ExpensesPage() {
 
       <BottomSheet
         open={sheetOpen}
-        onClose={() => setSheetOpen(false)}
+        onClose={() => {
+          setSheetOpen(false);
+          setConfirmDeleteSheet(false);
+        }}
         title={editing ? "Edytuj wydatek" : "Dodaj wydatek"}
       >
         <form onSubmit={handleSave} className="space-y-4">
@@ -561,13 +598,40 @@ export default function ExpensesPage() {
                 : "Zapisz wydatek"}
           </Button>
           {editing && (
-            <Button
-              variant="danger"
-              size="lg"
-              onClick={() => void handleDeleteExpense(editing.id)}
-            >
-              <Trash2 className="h-4 w-4" /> Usuń wydatek
-            </Button>
+            confirmDeleteSheet ? (
+              <div className="rounded-[18px] bg-[var(--error-bg)]/40 border border-[var(--error)]/30 p-3 space-y-2">
+                <p className="text-xs text-[var(--error)] font-medium">
+                  Na pewno usunąć ten wydatek?
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={saving}
+                    onClick={() => setConfirmDeleteSheet(false)}
+                  >
+                    Anuluj
+                  </Button>
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    disabled={saving}
+                    onClick={() => void handleDeleteExpense(editing.id)}
+                  >
+                    Usuń
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button
+                variant="danger"
+                size="lg"
+                disabled={saving}
+                onClick={() => setConfirmDeleteSheet(true)}
+              >
+                <Trash2 className="h-4 w-4" /> Usuń wydatek
+              </Button>
+            )
           )}
         </form>
       </BottomSheet>

@@ -57,7 +57,7 @@ export function BottomNav({ tripId }: { tripId: string }) {
           <Link
             href={`${base}/schedule`}
             className={cn(
-              "flex flex-col items-center gap-1 rounded-2xl py-2 text-[11px] font-medium transition-colors",
+              "flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-2xl py-2 text-[11px] font-medium transition-colors touch-manipulation",
               isSchedule
                 ? "text-[var(--text-primary)]"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-on-surface)]"
@@ -69,7 +69,7 @@ export function BottomNav({ tripId }: { tripId: string }) {
           <Link
             href={`${base}/expenses`}
             className={cn(
-              "flex flex-col items-center gap-1 rounded-2xl py-2 text-[11px] font-medium transition-colors",
+              "flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-2xl py-2 text-[11px] font-medium transition-colors touch-manipulation",
               isExpenses
                 ? "text-[var(--text-primary)]"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-on-surface)]"
@@ -82,7 +82,7 @@ export function BottomNav({ tripId }: { tripId: string }) {
             type="button"
             onClick={() => setMoreOpen(true)}
             className={cn(
-              "flex flex-col items-center gap-1 rounded-2xl py-2 text-[11px] font-medium transition-colors cursor-pointer",
+              "flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-2xl py-2 text-[11px] font-medium transition-colors touch-manipulation cursor-pointer",
               isMore
                 ? "text-[var(--text-primary)]"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-on-surface)]"

@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Check, Copy, Link2, RefreshCw } from "lucide-react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
+import { useToast } from "@/components/providers/ToastProvider";
 import { resetInviteCode } from "@/lib/repository/tripRepository";
 import type { Trip } from "@/types/trip";
 
@@ -22,6 +23,7 @@ export function ShareInviteSheet({
   isDemo: boolean;
   onUpdated: () => Promise<void>;
 }) {
+  const toast = useToast();
   const [copied, setCopied] = useState<"code" | "link" | null>(null);
   const [resetting, setResetting] = useState(false);
 
@@ -34,9 +36,10 @@ export function ShareInviteSheet({
     try {
       await navigator.clipboard.writeText(text);
       setCopied(type);
+      toast.success(type === "code" ? "Skopiowano kod" : "Skopiowano link zaproszenia");
       setTimeout(() => setCopied(null), 1800);
     } catch {
-      // ignore clipboard errors
+      toast.error("Nie udało się skopiować do schowka.");
     }
   };
 
@@ -45,6 +48,13 @@ export function ShareInviteSheet({
     try {
       await resetInviteCode(trip.id);
       await onUpdated();
+      toast.success("Wygenerowano nowy kod zaproszenia");
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Nie udało się zresetować kodu zaproszenia."
+      );
     } finally {
       setResetting(false);
     }

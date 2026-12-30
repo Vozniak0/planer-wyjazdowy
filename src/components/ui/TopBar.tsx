@@ -20,7 +20,7 @@ export function TopBar({
           <Link
             href={backHref}
             aria-label="Wróć"
-            className="-ml-2 flex h-10 w-10 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--surface-high)] hover:text-[var(--text-on-surface)] transition-colors"
+            className="-ml-2.5 flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--surface-high)] hover:text-[var(--text-on-surface)] transition-colors"
           >
             <ChevronLeft className="h-5 w-5" strokeWidth={1.75} />
           </Link>

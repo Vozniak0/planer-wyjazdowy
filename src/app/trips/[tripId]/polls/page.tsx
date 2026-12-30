@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { FloatingAddButton } from "@/components/ui/FloatingAddButton";
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { TripModuleSkeleton } from "@/components/ui/Skeleton";
 import { formatRatio } from "@/lib/format";
 import {
   createPoll,
@@ -24,13 +25,11 @@ export default function PollsPage() {
   const [question, setQuestion] = useState("");
   const [allowMultiple, setAllowMultiple] = useState(false);
   const [options, setOptions] = useState(["", ""]);
+  const [creating, setCreating] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   if (loading || !bundle) {
-    return (
-      <div className="px-5 pt-16 text-center text-sm text-[var(--text-secondary)]">
-        Wczytywanie ankiet...
-      </div>
-    );
+    return <TripModuleSkeleton variant="polls" />;
   }
 
   const voterId = currentParticipant?.id ?? bundle.participants[0]?.id ?? "";
@@ -71,8 +70,37 @@ export default function PollsPage() {
     }));
     try {
       await togglePollVote(bundle.trip.id, pollId, optionId, voterId, isMulti);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Nie udało się zapisać głosu."
+      );
     } finally {
       await refresh();
+    }
+  };
+
+  const handleToggleClosed = async (pollId: string, nextClosed: boolean) => {
+    try {
+      await togglePollClosed(bundle.trip.id, pollId, nextClosed);
+      await refresh();
+      toast.info(nextClosed ? "Zamknięto ankietę" : "Otwarto ankietę");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Nie udało się zmienić statusu ankiety."
+      );
+    }
+  };
+
+  const handleDeletePoll = async (pollId: string) => {
+    try {
+      await deletePoll(bundle.trip.id, pollId);
+      setConfirmDeleteId(null);
+      await refresh();
+      toast.success("Usunięto ankietę");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Nie udało się usunąć ankiety."
+      );
     }
   };
 
@@ -80,18 +108,27 @@ export default function PollsPage() {
     e.preventDefault();
     const cleaned = options.map((o) => o.trim()).filter(Boolean);
     if (!question.trim() || cleaned.length < 2) return;
-    await createPoll(bundle.trip.id, {
-      question,
-      allow_multiple: allowMultiple,
-      options: cleaned,
-      created_by: currentParticipant?.id ?? null,
-    });
-    await refresh();
-    setQuestion("");
-    setAllowMultiple(false);
-    setOptions(["", ""]);
-    setSheetOpen(false);
-    toast.success("Utworzono ankietę");
+    setCreating(true);
+    try {
+      await createPoll(bundle.trip.id, {
+        question,
+        allow_multiple: allowMultiple,
+        options: cleaned,
+        created_by: currentParticipant?.id ?? null,
+      });
+      await refresh();
+      setQuestion("");
+      setAllowMultiple(false);
+      setOptions(["", ""]);
+      setSheetOpen(false);
+      toast.success("Utworzono ankietę");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Nie udało się utworzyć ankiety."
+      );
+    } finally {
+      setCreating(false);
+    }
   };
 
   return (
@@ -107,11 +144,12 @@ export default function PollsPage() {
           bundle.polls.map((poll) => {
             const uniqueVoters = new Set(poll.votes.map((v) => v.participant_id)).size;
             const totalParticipants = bundle.participants.length;
+            const isConfirmingDelete = confirmDeleteId === poll.id;
 
             return (
               <Card key={poll.id} className="space-y-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
                     <h2 className="font-display text-[17px] font-semibold leading-snug text-[var(--text-on-surface)]">
                       {poll.question}
                     </h2>
@@ -129,15 +167,12 @@ export default function PollsPage() {
                       </span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex items-center shrink-0 -mr-2 -mt-1.5">
                     <button
                       type="button"
-                      onClick={async () => {
-                        await togglePollClosed(bundle.trip.id, poll.id, !poll.is_closed);
-                        await refresh();
-                      }}
+                      onClick={() => void handleToggleClosed(poll.id, !poll.is_closed)}
                       aria-label={poll.is_closed ? "Otwórz ankietę" : "Zamknij ankietę"}
-                      className="p-2 rounded-full text-[var(--text-secondary)] hover:bg-[var(--surface-high)] cursor-pointer"
+                      className="flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--surface-high)] transition-colors cursor-pointer"
                     >
                       {poll.is_closed ? (
                         <Lock className="h-4 w-4" strokeWidth={1.75} />
@@ -147,17 +182,40 @@ export default function PollsPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={async () => {
-                        await deletePoll(bundle.trip.id, poll.id);
-                        await refresh();
-                      }}
+                      onClick={() =>
+                        setConfirmDeleteId(isConfirmingDelete ? null : poll.id)
+                      }
                       aria-label="Usuń ankietę"
-                      className="p-2 rounded-full text-[var(--text-secondary)] hover:text-[var(--error)] hover:bg-[var(--error-bg)]/50 cursor-pointer"
+                      className="flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-secondary)] hover:text-[var(--error)] hover:bg-[var(--error-bg)]/50 transition-colors cursor-pointer"
                     >
                       <Trash2 className="h-4 w-4" strokeWidth={1.75} />
                     </button>
                   </div>
                 </div>
+
+                {isConfirmingDelete && (
+                  <div className="rounded-[18px] bg-[var(--error-bg)]/40 border border-[var(--error)]/30 p-3 space-y-2">
+                    <p className="text-xs text-[var(--error)] font-medium">
+                      Na pewno usunąć tę ankietę wraz z głosami?
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setConfirmDeleteId(null)}
+                      >
+                        Anuluj
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={() => void handleDeletePoll(poll.id)}
+                      >
+                        Usuń
+                      </Button>
+                    </div>
+                  </div>
+                )}
 
                 <div className="space-y-2.5">
                   {poll.options.map((opt) => {
@@ -262,8 +320,8 @@ export default function PollsPage() {
             Zezwól na wybór kilku opcji
           </label>
 
-          <Button type="submit" size="lg">
-            Utwórz ankietę
+          <Button type="submit" size="lg" disabled={creating}>
+            {creating ? "Tworzenie..." : "Utwórz ankietę"}
           </Button>
         </form>
       </BottomSheet>

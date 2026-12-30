@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Pin, Plus, Trash2 } from "lucide-react";
+import { Pin, Trash2 } from "lucide-react";
 import { useTrip } from "@/components/providers/TripProvider";
 import { useToast } from "@/components/providers/ToastProvider";
 import { TopBar } from "@/components/ui/TopBar";
@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { FloatingAddButton } from "@/components/ui/FloatingAddButton";
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { TripModuleSkeleton } from "@/components/ui/Skeleton";
 import { formatShortDate } from "@/lib/format";
 import { deleteNote, saveNote } from "@/lib/repository/tripRepository";
 import type { Note } from "@/types/trip";
@@ -18,16 +19,14 @@ export default function NotesPage() {
   const toast = useToast();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<Note | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [isPinned, setIsPinned] = useState(false);
 
   if (loading || !bundle) {
-    return (
-      <div className="px-5 pt-16 text-center text-sm text-[var(--text-secondary)]">
-        Wczytywanie notatek...
-      </div>
-    );
+    return <TripModuleSkeleton variant="notes" />;
   }
 
   const nameOf = (id: string | null) =>
@@ -35,6 +34,7 @@ export default function NotesPage() {
 
   const openNew = () => {
     setEditing(null);
+    setConfirmDelete(false);
     setTitle("");
     setContent("");
     setIsPinned(false);
@@ -43,6 +43,7 @@ export default function NotesPage() {
 
   const openEdit = (note: Note) => {
     setEditing(note);
+    setConfirmDelete(false);
     setTitle(note.title);
     setContent(note.content);
     setIsPinned(note.is_pinned);
@@ -52,24 +53,43 @@ export default function NotesPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() && !content.trim()) return;
-    await saveNote(bundle.trip.id, {
-      id: editing?.id,
-      title,
-      content,
-      is_pinned: isPinned,
-      author_id: editing?.author_id ?? currentParticipant?.id ?? null,
-    });
-    await refresh();
-    setSheetOpen(false);
-    toast.success(editing ? "Zapisano notatkę" : "Dodano notatkę");
+    setSaving(true);
+    try {
+      await saveNote(bundle.trip.id, {
+        id: editing?.id,
+        title,
+        content,
+        is_pinned: isPinned,
+        author_id: editing?.author_id ?? currentParticipant?.id ?? null,
+      });
+      await refresh();
+      setSheetOpen(false);
+      toast.success(editing ? "Zapisano notatkę" : "Dodano notatkę");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Nie udało się zapisać notatki."
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleDelete = async () => {
     if (!editing) return;
-    await deleteNote(bundle.trip.id, editing.id);
-    await refresh();
-    setSheetOpen(false);
-    toast.success("Usunięto notatkę");
+    setSaving(true);
+    try {
+      await deleteNote(bundle.trip.id, editing.id);
+      await refresh();
+      setConfirmDelete(false);
+      setSheetOpen(false);
+      toast.success("Usunięto notatkę");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Nie udało się usunąć notatki."
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   const pinned = bundle.notes.filter((n) => n.is_pinned);
@@ -143,7 +163,10 @@ export default function NotesPage() {
 
       <BottomSheet
         open={sheetOpen}
-        onClose={() => setSheetOpen(false)}
+        onClose={() => {
+          setSheetOpen(false);
+          setConfirmDelete(false);
+        }}
         title={editing ? "Edytuj notatkę" : "Nowa notatka"}
       >
         <form onSubmit={handleSave} className="space-y-4">
@@ -169,13 +192,44 @@ export default function NotesPage() {
             />
             Przypnij na górze
           </label>
-          <Button type="submit" size="lg">
-            {editing ? "Zapisz zmiany" : "Dodaj notatkę"}
+          <Button type="submit" size="lg" disabled={saving}>
+            {saving ? "Zapisywanie..." : editing ? "Zapisz zmiany" : "Dodaj notatkę"}
           </Button>
           {editing && (
-            <Button variant="danger" size="lg" onClick={handleDelete}>
-              <Trash2 className="h-4 w-4" /> Usuń notatkę
-            </Button>
+            confirmDelete ? (
+              <div className="rounded-[18px] bg-[var(--error-bg)]/40 border border-[var(--error)]/30 p-3 space-y-2">
+                <p className="text-xs text-[var(--error)] font-medium">
+                  Na pewno usunąć tę notatkę?
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={saving}
+                    onClick={() => setConfirmDelete(false)}
+                  >
+                    Anuluj
+                  </Button>
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    disabled={saving}
+                    onClick={() => void handleDelete()}
+                  >
+                    Usuń
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button
+                variant="danger"
+                size="lg"
+                disabled={saving}
+                onClick={() => setConfirmDelete(true)}
+              >
+                <Trash2 className="h-4 w-4" /> Usuń notatkę
+              </Button>
+            )
           )}
         </form>
       </BottomSheet>

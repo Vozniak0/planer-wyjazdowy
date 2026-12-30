@@ -68,7 +68,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           key={toast.id}
           role="status"
           aria-live="polite"
-          className="pointer-events-none fixed inset-x-0 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-[60] flex justify-center px-5 animate-sheet-in"
+          className="pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-[60] flex justify-center px-5 animate-toast-in"
         >
           <div
             className={`pointer-events-auto inline-flex max-w-[380px] items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold shadow-lg border ${
