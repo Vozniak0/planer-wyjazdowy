@@ -50,9 +50,10 @@ export function BottomSheet({
   const [expanded, setExpanded] = useState(false);
   const [translateY, setTranslateY] = useState(0);
   const [liveHeight, setLiveHeight] = useState<number | null>(null);
-  const [vvBox, setVvBox] = useState<{ top: number; height: number } | null>(
-    null
-  );
+  const [viewportMetrics, setViewportMetrics] = useState<{
+    visibleHeight: number;
+    keyboardInset: number;
+  } | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -67,26 +68,87 @@ export function BottomSheet({
     };
     window.addEventListener("keydown", onKey);
 
-    const prevOverflow = document.body.style.overflow;
-    const prevPaddingRight = document.body.style.paddingRight;
+    // Robust iOS + desktop body scroll lock:
+    // Using `position: fixed` prevents iOS Safari from scrolling the background
+    // page when focusing an input inside the sheet, and preserves scrollY on close.
+    const savedScrollY = window.scrollY;
+    const prevBodyStyle = {
+      overflow: document.body.style.overflow,
+      position: document.body.style.position,
+      top: document.body.style.top,
+      left: document.body.style.left,
+      right: document.body.style.right,
+      width: document.body.style.width,
+      paddingRight: document.body.style.paddingRight,
+    };
     const scrollbarWidth =
       window.innerWidth - document.documentElement.clientWidth;
 
     document.body.style.overflow = "hidden";
+    document.body.style.position = "fixed";
+    document.body.style.top = `-${savedScrollY}px`;
+    document.body.style.left = "0";
+    document.body.style.right = "0";
+    document.body.style.width = "100%";
     if (scrollbarWidth > 0) {
       document.body.style.paddingRight = `${scrollbarWidth}px`;
     }
 
+    const isFormControlFocused = () => {
+      const el = document.activeElement;
+      if (!el) return false;
+      const tag = el.tagName;
+      return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+    };
+
     const syncViewport = () => {
+      const layoutH = window.innerHeight;
       const vv = window.visualViewport;
       if (!vv) {
-        setVvBox(null);
+        setViewportMetrics({ visibleHeight: layoutH, keyboardInset: 0 });
         return;
       }
-      setVvBox({
-        top: Math.max(0, Math.round(vv.offsetTop)),
-        height: Math.max(240, Math.round(vv.height)),
+
+      const vvH = Math.round(vv.height);
+      const vvTop = Math.max(0, Math.round(vv.offsetTop));
+      const keyboardOpen = vvH < layoutH - 80;
+
+      if (!keyboardOpen) {
+        // Keyboard is closed: never let stale iOS visualViewport.offsetTop push
+        // the bottom sheet off-screen.
+        setViewportMetrics({ visibleHeight: layoutH, keyboardInset: 0 });
+        return;
+      }
+
+      // Distance from the bottom of the layout viewport to the bottom of the
+      // visible area above the OS keyboard.
+      const inset = Math.max(0, layoutH - (vvTop + vvH));
+      setViewportMetrics({
+        visibleHeight: Math.max(240, vvH),
+        keyboardInset: inset,
       });
+    };
+
+    const recoveryTimers: number[] = [];
+    const scheduleKeyboardDismissRecovery = () => {
+      for (const id of recoveryTimers) window.clearTimeout(id);
+      recoveryTimers.length = 0;
+
+      // iOS Safari often finishes dismissing the keyboard 100-350ms after blur
+      // and can leave visualViewport.offsetTop stuck until scrollTo(0, 0).
+      for (const delay of [60, 180, 360]) {
+        const id = window.setTimeout(() => {
+          if (!isFormControlFocused()) {
+            window.scrollTo(0, 0);
+          }
+          syncViewport();
+        }, delay);
+        recoveryTimers.push(id);
+      }
+    };
+
+    const onFocusOut = () => {
+      scheduleKeyboardDismissRecovery();
     };
 
     syncViewport();
@@ -95,6 +157,8 @@ export function BottomSheet({
       vv.addEventListener("resize", syncViewport);
       vv.addEventListener("scroll", syncViewport);
     }
+    window.addEventListener("resize", syncViewport);
+    document.addEventListener("focusout", onFocusOut);
 
     // Move focus into dialog without scrolling the page (only on initial open)
     const focusTimer = window.requestAnimationFrame(() => {
@@ -103,18 +167,30 @@ export function BottomSheet({
 
     return () => {
       window.cancelAnimationFrame(focusTimer);
+      for (const id of recoveryTimers) window.clearTimeout(id);
       window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow;
-      document.body.style.paddingRight = prevPaddingRight;
+      window.removeEventListener("resize", syncViewport);
+      document.removeEventListener("focusout", onFocusOut);
       if (vv) {
         vv.removeEventListener("resize", syncViewport);
         vv.removeEventListener("scroll", syncViewport);
       }
+
+      document.body.style.overflow = prevBodyStyle.overflow;
+      document.body.style.position = prevBodyStyle.position;
+      document.body.style.top = prevBodyStyle.top;
+      document.body.style.left = prevBodyStyle.left;
+      document.body.style.right = prevBodyStyle.right;
+      document.body.style.width = prevBodyStyle.width;
+      document.body.style.paddingRight = prevBodyStyle.paddingRight;
+      window.scrollTo(0, savedScrollY);
+
       dragRef.current = null;
       setIsDragging(false);
       setExpanded(false);
       setTranslateY(0);
       setLiveHeight(null);
+      setViewportMetrics(null);
       if (prevFocused && prevFocused.isConnected) {
         prevFocused.focus({ preventScroll: true });
       }
@@ -123,9 +199,9 @@ export function BottomSheet({
 
   const getMaxSheetHeight = () => {
     const vh =
-      vvBox?.height ??
+      viewportMetrics?.visibleHeight ??
       (typeof window !== "undefined" ? window.innerHeight : 760);
-    return Math.max(260, Math.round(vh - 16));
+    return Math.max(240, Math.round(vh - 16));
   };
 
   const handleHeaderPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -220,7 +296,10 @@ export function BottomSheet({
         setTranslateY(0);
         return;
       }
-      // Dismiss sheet
+      // Dismiss sheet (blur any active input so iOS keyboard closes cleanly)
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
       setExpanded(false);
       setLiveHeight(null);
       setTranslateY(0);
@@ -236,22 +315,19 @@ export function BottomSheet({
   if (!open) return null;
 
   const maxH = getMaxSheetHeight();
+  const keyboardInset = viewportMetrics?.keyboardInset ?? 0;
   const scrimOpacity =
     translateY > 0 ? Math.max(0.15, 1 - translateY / 320) : 1;
 
   return (
     <div
-      className="fixed inset-x-0 z-50 flex items-end justify-center animate-fade-in"
-      style={{
-        top: vvBox ? `${vvBox.top}px` : 0,
-        height: vvBox ? `${vvBox.height}px` : "100dvh",
-      }}
+      className="fixed inset-0 z-50 flex items-end justify-center animate-fade-in"
       onClick={() => onCloseRef.current()}
     >
-      {/* Separate scrim layer so fade-in keyframes don't override live drag opacity */}
+      {/* Full-viewport scrim (extends beyond safe areas so iOS keyboard/toolbar never reveals the page underneath) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
+        className="pointer-events-none fixed -inset-y-24 inset-x-0"
         style={{
           backgroundColor: "var(--scrim)",
           opacity: scrimOpacity,
@@ -260,7 +336,7 @@ export function BottomSheet({
       />
 
       {/* Separate entrance animation wrapper so CSS keyframes never override live drag transform */}
-      <div className="relative z-10 w-full max-w-[440px] flex justify-center animate-sheet-in">
+      <div className="relative z-10 w-full max-w-[440px] flex flex-col justify-end animate-sheet-in">
         <div
           ref={dialogRef}
           role="dialog"
@@ -323,6 +399,17 @@ export function BottomSheet({
             {children}
           </div>
         </div>
+
+        {/* Opaque skirt behind the iOS keyboard & translucent accessory bar so the underlying page never bleeds through */}
+        {keyboardInset > 0 && translateY <= 0 && (
+          <div
+            aria-hidden="true"
+            data-keyboard-skirt="true"
+            className="w-full shrink-0 bg-[var(--surface-card)]"
+            style={{ height: `${keyboardInset}px` }}
+            onClick={(e) => e.stopPropagation()}
+          />
+        )}
       </div>
     </div>
   );
