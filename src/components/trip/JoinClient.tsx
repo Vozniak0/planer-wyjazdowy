@@ -166,7 +166,7 @@ export function JoinClient({ code }: { code: string }) {
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleClaim(person)}
-                className="w-full flex items-center justify-between gap-3 rounded-[18px] border border-[var(--border-subtle)] bg-[var(--surface-low)] px-4 py-3.5 text-left hover:border-[var(--text-primary)] transition-colors disabled:opacity-50 cursor-pointer"
+                className="w-full flex items-center justify-between gap-3 rounded-[18px] border border-[var(--border-subtle)] bg-[var(--surface-low)] px-4 py-3.5 text-left hover:border-[var(--text-primary)] transition-[transform,border-color] duration-120 ease-out active:scale-[0.98] disabled:opacity-50 cursor-pointer"
               >
                 <span className="flex items-center gap-3 min-w-0">
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--badge-bg)] text-[var(--badge-fg)] shrink-0">

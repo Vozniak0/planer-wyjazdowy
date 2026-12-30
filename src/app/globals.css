@@ -168,3 +168,21 @@ input[type="time"] {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Consistent keyboard focus ring without cluttering touch taps */
+:is(button, a, [role="button"], input, select, textarea):focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+/* Respect OS "Reduce Motion" accessibility preference */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

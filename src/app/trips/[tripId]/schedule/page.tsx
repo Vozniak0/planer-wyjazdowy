@@ -158,7 +158,7 @@ export default function SchedulePage() {
           dayItems.map((item) => (
             <Card
               key={item.id}
-              className="relative flex gap-4 items-start hover:border-[var(--text-primary)]/40 transition-colors"
+              className="relative flex gap-4 items-start hover:border-[var(--text-primary)]/40 transition-[transform,border-color] duration-120 ease-out active:scale-[0.98]"
             >
               <button
                 type="button"

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, Copy, Link2, RefreshCw } from "lucide-react";
+import { Check, Copy, Link2, RefreshCw, Share } from "lucide-react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/providers/ToastProvider";
@@ -32,6 +32,9 @@ export function ShareInviteSheet({
       ? `${window.location.origin}/join/${trip.invite_code}`
       : `/join/${trip.invite_code}`;
 
+  const canNativeShare =
+    typeof navigator !== "undefined" && typeof navigator.share === "function";
+
   const copyText = async (text: string, type: "code" | "link") => {
     try {
       await navigator.clipboard.writeText(text);
@@ -40,6 +43,22 @@ export function ShareInviteSheet({
       setTimeout(() => setCopied(null), 1800);
     } catch {
       toast.error("Nie udało się skopiować do schowka.");
+    }
+  };
+
+  const handleNativeShare = async () => {
+    if (!canNativeShare) return;
+    try {
+      await navigator.share({
+        title: `${trip.title} · Planer Wyjazdowy`,
+        text: `Dołącz do wyjazdu „${trip.title}” (kod: ${trip.invite_code})`,
+        url: inviteUrl,
+      });
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
+      toast.error("Nie udało się otworzyć arkusza udostępniania.");
     }
   };
 
@@ -100,7 +119,18 @@ export function ShareInviteSheet({
       </div>
 
       <div className="space-y-2.5">
-        <Button size="lg" onClick={() => copyText(inviteUrl, "link")}>
+        {canNativeShare && (
+          <Button size="lg" onClick={() => void handleNativeShare()}>
+            <Share className="h-4 w-4" strokeWidth={1.9} />
+            Udostępnij zaproszenie
+          </Button>
+        )}
+
+        <Button
+          variant={canNativeShare ? "secondary" : "primary"}
+          size="lg"
+          onClick={() => copyText(inviteUrl, "link")}
+        >
           {copied === "link" ? "Link skopiowany" : "Skopiuj link zaproszenia"}
         </Button>
 

@@ -102,7 +102,7 @@ export default function NotesPage() {
       onClick={() => openEdit(note)}
       className="w-full text-left block cursor-pointer"
     >
-      <Card className="hover:border-[var(--text-primary)]/40 transition-colors">
+      <Card className="hover:border-[var(--text-primary)]/40 transition-[transform,border-color] duration-120 ease-out active:scale-[0.98]">
         <div className="flex items-start justify-between gap-2 mb-1.5">
           <h3 className="font-display text-base font-semibold text-[var(--text-on-surface)]">
             {note.title}

@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Moon, Sun, Trash2 } from "lucide-react";
+import { Monitor, Moon, Sun, Trash2 } from "lucide-react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { ParticipantsManager } from "@/components/trip/ParticipantsManager";
@@ -101,30 +101,42 @@ export function SettingsSheet({
         <div className="text-xs font-medium text-[var(--text-secondary)] mb-2">
           Motyw aplikacji
         </div>
-        <div className="grid grid-cols-2 gap-2 rounded-full bg-[var(--surface-low)] p-1 border border-[var(--border-subtle)]">
+        <div className="grid grid-cols-3 gap-1 rounded-full bg-[var(--surface-low)] p-1 border border-[var(--border-subtle)]">
           <button
             type="button"
             onClick={() => setTheme("light")}
-            className={`flex items-center justify-center gap-2 rounded-full py-2 text-sm font-medium transition-colors cursor-pointer ${
+            className={`flex items-center justify-center gap-1.5 rounded-full py-2 text-xs font-semibold transition-colors cursor-pointer ${
               theme === "light"
                 ? "bg-[var(--surface-card)] text-[var(--text-primary)] shadow-sm"
                 : "text-[var(--text-secondary)]"
             }`}
           >
-            <Sun className="h-4 w-4" strokeWidth={1.75} />
+            <Sun className="h-3.5 w-3.5" strokeWidth={1.85} />
             Jasny
           </button>
           <button
             type="button"
             onClick={() => setTheme("dark")}
-            className={`flex items-center justify-center gap-2 rounded-full py-2 text-sm font-medium transition-colors cursor-pointer ${
+            className={`flex items-center justify-center gap-1.5 rounded-full py-2 text-xs font-semibold transition-colors cursor-pointer ${
               theme === "dark"
                 ? "bg-[var(--surface-card)] text-[var(--text-primary)] shadow-sm"
                 : "text-[var(--text-secondary)]"
             }`}
           >
-            <Moon className="h-4 w-4" strokeWidth={1.75} />
+            <Moon className="h-3.5 w-3.5" strokeWidth={1.85} />
             Ciemny
+          </button>
+          <button
+            type="button"
+            onClick={() => setTheme("system")}
+            className={`flex items-center justify-center gap-1.5 rounded-full py-2 text-xs font-semibold transition-colors cursor-pointer ${
+              theme === "system"
+                ? "bg-[var(--surface-card)] text-[var(--text-primary)] shadow-sm"
+                : "text-[var(--text-secondary)]"
+            }`}
+          >
+            <Monitor className="h-3.5 w-3.5" strokeWidth={1.85} />
+            System
           </button>
         </div>
       </div>

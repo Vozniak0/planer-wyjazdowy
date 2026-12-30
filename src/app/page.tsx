@@ -31,7 +31,7 @@ import type { CurrencyCode, Trip } from "@/types/trip";
 
 export default function HomePage() {
   const router = useRouter();
-  const { theme, toggleTheme } = useTheme();
+  const { resolvedTheme, toggleTheme } = useTheme();
   const { user, loading: authLoading, isAuthenticated, isGuest, signOut } = useAuth();
 
   const [trips, setTrips] = useState<Trip[]>([]);
@@ -116,7 +116,7 @@ export default function HomePage() {
     const diff = daysUntil(trip.start_date);
     return (
       <Link key={trip.id} href={`/trips/${trip.id}`} className="block">
-        <Card className="flex items-center justify-between gap-4 hover:border-[var(--text-primary)]/40 transition-colors">
+        <Card className="flex items-center justify-between gap-4 hover:border-[var(--text-primary)]/40 transition-[transform,border-color] duration-120 ease-out active:scale-[0.98]">
           <div className="min-w-0">
             <div className="font-display text-lg font-semibold text-[var(--text-on-surface)] truncate">
               {trip.title}
@@ -168,9 +168,9 @@ export default function HomePage() {
             type="button"
             onClick={toggleTheme}
             aria-label="Przełącz motyw"
-            className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--surface-high)] transition-colors cursor-pointer"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--surface-high)] transition-colors cursor-pointer"
           >
-            {theme === "light" ? (
+            {resolvedTheme === "light" ? (
               <Moon className="h-5 w-5" strokeWidth={1.75} />
             ) : (
               <Sun className="h-5 w-5" strokeWidth={1.75} />

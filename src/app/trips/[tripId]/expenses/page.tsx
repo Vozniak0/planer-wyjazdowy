@@ -366,7 +366,7 @@ export default function ExpensesPage() {
                 return (
                   <Card
                     key={exp.id}
-                    className="py-4 hover:border-[var(--text-primary)]/40 transition-colors"
+                    className="py-4 hover:border-[var(--text-primary)]/40 transition-[transform,border-color] duration-120 ease-out active:scale-[0.98]"
                   >
                     <div
                       className="flex items-center justify-between gap-3 cursor-pointer"
